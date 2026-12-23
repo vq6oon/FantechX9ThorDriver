@@ -1,1030 +1,976 @@
+import argparse
+import configparser
+import os
+import signal
+import threading
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+
 import driver_backend
 import fire_key
-import signal
-import gi
-import configparser
-import subprocess
-from string import Template
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, GLib
+import ui_theme
+from mouse_preview import MousePreview
+
 
 driver_api = driver_backend.DriverApi
+_THEME_CONTROLLER = ui_theme.ThemeController()
+_CONFIG_JSON = _THEME_CONTROLLER.config_path
 
-LIGHT_PALETTE = {
-    "bg": "#ffffff",
-    "bg_alt": "#f5f5f7",
-    "surface": "#ffffff",
-    "subtle": "#fafafc",
-    "border": "#d1d1d6",
-    "border_strong": "#8e8e93",
-    "text": "#1d1d1f",
-    "text_sub": "#3a3a3c",
-    "hover": "#f2f2f7",
-    "active": "#e5e5ea",
-    "sel": "#d1d1d6",
-    "accent": "#2c2c2e",
-    "accent_hover": "#1a1a1c",
-    "on_accent": "#ffffff",
-    "shadow": "rgba(0, 0, 0, 0.15)",
-}
-
-DARK_PALETTE = {
-    "bg": "#1c1c1e",
-    "bg_alt": "#242426",
-    "surface": "#2c2c2e",
-    "subtle": "#242426",
-    "border": "#3a3a3c",
-    "border_strong": "#636366",
-    "text": "#f2f2f7",
-    "text_sub": "#d1d1d6",
-    "hover": "#3a3a3c",
-    "active": "#48484a",
-    "sel": "#48484a",
-    "accent": "#e5e5ea",
-    "accent_hover": "#ffffff",
-    "on_accent": "#1d1d1f",
-    "shadow": "rgba(0, 0, 0, 0.5)",
-}
-
-CSS_TEMPLATE = Template("""
-/* Minimalist Clean - Crisp Text */
-* {
-    font-family: "Sans";
-}
-
-window, window.background, dialog, messagedialog, popover, popover.background, menu, .menu, colorchooser {
-    background-color: $bg;
-    color: $text;
-    font-size: 13px;
-}
-
-label, button, headerbar, .titlebar, menuitem, cell, cellview {
-    color: $text;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
-}
-
-headerbar, .titlebar {
-    background-color: $bg_alt;
-    background-image: none;
-    border-bottom: 1px solid $border;
-    box-shadow: none;
-    padding: 8px 16px;
-}
-
-headerbar .title, .card-title {
-    font-weight: 600;
-    font-size: 14px;
-    color: $text;
-}
-
-/* Dialog & Color Chooser Styling */
-dialog, dialog.background, messagedialog, window.dialog,
-colorchooser, colorchooser dialog, .color-chooser,
-colorchooser box, colorchooser grid, colorchooser stack, colorchooser notebook,
-colorchooser editor, colorchooser palette {
-    background-color: $bg;
-    color: $text;
-}
-
-dialog headerbar, dialog .titlebar {
-    background-color: $bg_alt;
-    border-bottom: 1px solid $border;
-}
-
-dialog actionarea, dialog .action-area {
-    background-color: $bg;
-}
-
-/* Dropdown Menus & Popovers (ComboBox mapping, etc) */
-window.popup, window.popup decoration,
-menu, .menu, popover, popover.background, popover menu, combobox window, combobox menu, combobox popover {
-    background-color: $surface;
-    background-image: none;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    box-shadow: 0 4px 12px $shadow;
-    padding: 4px 0;
-}
-
-menuitem, popover modelbutton {
-    background-color: $surface;
-    background-image: none;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 14px;
-    margin: 2px 4px;
-}
-
-menuitem label, popover modelbutton label, menuitem cell, menuitem cellview, menu cellview {
-    background-color: transparent;
-    color: $text;
-}
-
-menuitem:hover, menuitem:selected, popover modelbutton:hover {
-    background-color: $sel;
-    background-image: none;
-    border: 1px solid $border_strong;
-    color: $text;
-}
-
-menuitem:hover label, menuitem:selected label, popover modelbutton:hover label,
-menuitem:hover cellview, menuitem:selected cellview,
-menuitem:hover cell, menuitem:selected cell {
-    background-color: transparent;
-    color: $text;
-}
-
-/* Combos, Entries & Spin buttons */
-combobox {
-    background: none;
-    border: none;
-    padding: 0;
-    box-shadow: none;
-}
-combobox button, combobox button.combo, button.combo, spinbutton, spinbutton entry, entry {
-    background-image: none;
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 4px 8px;
-    box-shadow: none;
-}
-combobox button:hover, button.combo:hover {
-    background-color: $hover;
-    border-color: $border_strong;
-}
-combobox button cellview {
-    background-color: transparent;
-    color: $text;
-}
-combobox arrow {
-    color: $text;
-    -gtk-icon-shadow: none;
-}
-spinbutton {
-    padding: 0;
-}
-spinbutton entry {
-    border: none;
-}
-spinbutton button {
-    background-image: none;
-    background-color: $surface;
-    color: $text;
-    border: none;
-    border-left: 1px solid $border;
-    border-radius: 0px;
-    box-shadow: none;
-}
-spinbutton button:hover {
-    background-color: $hover;
-}
-
-/* StackSwitcher (Tabs Header) */
-stackswitcher {
-    background-color: $active;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 0px;
-}
-stackswitcher button {
-    background: $surface;
-    border: none;
-    border-right: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 14px;
-    color: $text_sub;
-    font-weight: 500;
-}
-stackswitcher button:last-child {
-    border-right: none;
-}
-stackswitcher button:checked {
-    background-color: $accent;
-    color: $on_accent;
-}
-stackswitcher button label {
-    color: inherit;
-}
-
-/* Cards */
-.card-frame {
-    background-color: $surface;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 16px;
-    margin: 8px 12px;
-}
-
-.profile-card {
-    background-color: $surface;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 12px 6px;
-}
-.profile-card:hover {
-    border-color: $border_strong;
-}
-.profile-card.active-profile {
-    background-color: $subtle;
-    border: 2px solid $accent;
-}
-
-.dpi-badge {
-    background-color: $active;
-    color: $text;
-    font-weight: 700;
-    font-size: 12px;
-    border-radius: 0px;
-    padding: 3px 8px;
-}
-.profile-card.active-profile .dpi-badge {
-    background-color: $accent;
-    color: $on_accent;
-}
-
-.profile-card label, checkbutton label {
-    color: $text;
-    font-weight: 600;
-}
-
-/* Sliders */
-scale trough {
-    background-color: $active;
-    border-radius: 0px;
-    min-width: 6px;
-    min-height: 120px;
-}
-scale highlight {
-    background-color: $accent;
-    border-radius: 0px;
-}
-scale slider {
-    background-color: $accent;
-    border-radius: 0px;
-    min-width: 16px;
-    min-height: 16px;
-}
-
-/* Buttons */
-button {
-    background-image: none;
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 16px;
-    box-shadow: none;
-}
-button label {
-    color: inherit;
-}
-button:hover {
-    background-color: $hover;
-    border-color: $border_strong;
-}
-button:active {
-    background-color: $active;
-}
-
-button.primary-btn {
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 16px;
-    font-weight: 600;
-}
-button.primary-btn label {
-    color: $text;
-}
-button.primary-btn:hover {
-    background-color: $hover;
-    border-color: $border_strong;
-}
-button.primary-btn:active {
-    background-color: $sel;
-    border-color: $border_strong;
-}
-
-button.secondary-btn {
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 16px;
-    font-weight: 500;
-}
-button.secondary-btn label {
-    color: $text;
-}
-button.secondary-btn:hover {
-    background-color: $hover;
-}
-
-actionbar button {
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border;
-    border-radius: 0px;
-    padding: 6px 16px;
-}
-actionbar button label {
-    color: $text;
-}
-
-/* Checkboxes & Radio Buttons */
-checkbutton check, radiobutton radio {
-    background-image: none;
-    background-color: $surface;
-    color: $text;
-    border: 1px solid $border_strong;
-    box-shadow: none;
-}
-checkbutton check {
-    border-radius: 0px;
-}
-radiobutton radio {
-    border-radius: 50%;
-}
-checkbutton check:checked, radiobutton radio:checked {
-    background-color: $accent;
-    color: $on_accent;
-}
-checkbutton:hover check, radiobutton:hover radio {
-    border-color: $text;
-}
-
-/* Switches */
-switch {
-    background-color: $border;
-    border: 1px solid $border_strong;
-    border-radius: 0px;
-    min-width: 40px;
-    min-height: 20px;
-}
-switch slider {
-    background-image: none;
-    background-color: $surface;
-    border: 1px solid $border_strong;
-    border-radius: 0px;
-    min-width: 16px;
-    min-height: 16px;
-}
-switch:checked {
-    background-color: $accent;
-    border-color: $accent;
-}
-switch:checked slider {
-    background-color: $on_accent;
-    border-color: $on_accent;
-}
-
-/* Bottom Action Bar */
-actionbar {
-    background-color: $bg_alt;
-    border-top: 1px solid $border;
-    padding: 8px 16px;
-}
-""")
+PAGES = (
+    ("dpi", "DPI & profiles", "input-mouse-symbolic",
+     "Fine-tune sensitivity and the profiles your mouse cycles through."),
+    ("buttons", "Button mapping", "input-keyboard-symbolic",
+     "Give each button a job. Keep the controls that feel right to you."),
+    ("lighting", "RGB lighting", "preferences-color-symbolic",
+     "Choose an effect, set its pace and make it your own."),
+    ("firekey", "Fire Key", "media-playlist-repeat-symbolic",
+     "Double clicks or repeated clicks, handled by the background service."),
+)
 
 
-def system_prefers_dark():
-    try:
-        out = subprocess.run(
-            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
-            capture_output=True, text=True, timeout=2
-        ).stdout
-        if "prefer-dark" in out:
-            return True
-        if "prefer-light" in out or "default" in out:
-            return False
-    except (OSError, subprocess.SubprocessError):
-        pass
-    settings = Gtk.Settings.get_default()
-    if settings:
-        theme = settings.get_property("gtk-theme-name") or ""
-        return "dark" in theme.lower()
-    return False
+def styled(widget, *classes):
+    for name in classes:
+        widget.get_style_context().add_class(name)
+    return widget
 
 
-_theme_provider = None
+def text_label(text, css_class=None, wrap=False):
+    label = Gtk.Label(label=text, xalign=0)
+    if css_class:
+        styled(label, css_class)
+    if wrap:
+        label.set_line_wrap(True)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_width_chars(1)
+        label.set_max_width_chars(72)
+    return label
 
 
-def apply_custom_theme(mode="System"):
-    global _theme_provider
-    dark = system_prefers_dark() if mode == "System" else (mode == "Dark")
-    palette = DARK_PALETTE if dark else LIGHT_PALETTE
+def icon(name, size=20):
+    image = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.BUTTON)
+    image.set_pixel_size(size)
+    return image
 
-    settings = Gtk.Settings.get_default()
-    if settings:
-        settings.set_property("gtk-application-prefer-dark-theme", dark)
 
-    screen = Gdk.Screen.get_default()
-    if not screen:
-        return
-    if _theme_provider:
-        Gtk.StyleContext.remove_provider_for_screen(screen, _theme_provider)
-    _theme_provider = Gtk.CssProvider()
-    _theme_provider.load_from_data(CSS_TEMPLATE.substitute(palette).encode())
-    Gtk.StyleContext.add_provider_for_screen(
-        screen, _theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+def apply_custom_theme(mode="System", wallpaper=None, palette=None):
+    return ui_theme.apply_theme(mode, Gtk, Gdk, controller=_THEME_CONTROLLER,
+                                wallpaper=wallpaper, palette=palette)
+
+
+def read_wallpaper_path():
+    return ui_theme.active_wallpaper(_CONFIG_JSON)
+
+
+def watch_wallpaper_config(path, callback):
+    watcher = ui_theme.WallpaperConfigWatcher(
+        path, callback, GLib.timeout_add, GLib.source_remove,
+        initial_wallpaper=read_wallpaper_path(),
+        palette_path=_THEME_CONTROLLER.palette_path,
     )
-
+    try:
+        monitor = Gio.File.new_for_path(str(path)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        monitor.connect("changed", lambda *_args: watcher.notify())
+    except GLib.Error:
+        monitor = None
+    watcher.poll_source = GLib.timeout_add(watcher.poll_ms, watcher.poll)
+    return monitor, watcher
 
 
 class driver_frontend(Gtk.Window, driver_api):
-    def __init__(self):
-        super(driver_frontend, self).__init__()
-        super(driver_api, self).__init__()
+    def __init__(self, config_path=None):
+        Gtk.Window.__init__(self, title="Fantech X9 Thor")
+        driver_api.__init__(self)
+        self.set_wmclass("fantech-x9", "fantech-x9")
+        self.set_default_size(1280, 820)
+        self.set_size_request(820, 620)
+        self._loading = True
+        self._destroyed = False
+        self._unsaved = False
+        self._pending = False
+        self._theme_request = 0
+        self._device_state = -2
+        self._startup_error = None
+        self._sources = []
+        self._page_layouts = []
+        self._details = {}
+        self._control_rows = {}
+        self._rail = None
+        self._layout_width = 1280
+        self._responsive_source = None
+        self.preview_button = "left"
 
-        apply_custom_theme()
-
-        self.set_title("Fantech X9 Thor Driver")
-        self.set_default_size(720, 680)
-
-        ########################################################################
-        # Default Configs
         self.profile_dpi_configs = [200, 600, 1000, 1600, 2400, 4000]
-        self.profile_states = [1, 1, 1, 1, 1, 1]
+        self.profile_states = [1] * 6
         self.profile_color_configs = [
-            "rgb(255,255,0)",
-            "rgb(0,0,255)",
-            "rgb(255,0,255)",
-            "rgb(0,255,0)",
-            "rgb(255,0,0)",
-            "rgb(0,255,255)"
+            "rgb(255,255,0)", "rgb(0,0,255)", "rgb(255,0,255)",
+            "rgb(0,255,0)", "rgb(255,0,0)", "rgb(0,255,255)",
         ]
         self.current_active_profile = 3
         self.rgb_color_change_scheme = "Cyclic"
         self.current_scheme_timer = 1
         self.current_scrollwheel_state = "Scroll"
-        self.current_buttons_state = {
-            "left": "left",
-            "right": "right",
-            "middle": "middle",
-            "forward": "forward",
-            "backward": "backward"
-        }
-
-        # Fire Key
-        fire = fire_key.load_settings()
+        self.current_buttons_state = {name: name for name in fire_key.BUTTONS}
+        self.cyclic_colors = dict.fromkeys(("Yellow", "Blue", "Violet", "Green", "Red", "Cyan", "White"), 1)
+        settings = fire_key.load_settings()
         self.fire_key_enabled = fire_key.daemon_pid() is not None
-        self.fire_key_mode = fire["mode"]
-        self.fire_key_trigger = fire["trigger"]
-        self.fire_key_target = fire["target"]
-        self.fire_key_cps = fire["cps"]
-        self.fire_key_delay = fire["double_delay_ms"]
-
-        self.cyclic_colors = {"Yellow": 1, "Blue": 1, "Violet": 1, "Green": 1, "Red": 1, "Cyan": 1, "White": 1}
-        ########################################################################
-
-        self.config_location = "driver.conf"
+        self.fire_key_mode = settings["mode"]
+        self.fire_key_trigger = settings["trigger"]
+        self.fire_key_target = settings["target"]
+        self.fire_key_cps = settings["cps"]
+        self.fire_key_delay = settings["double_delay_ms"]
+        self.config_location = str(config_path or Path(__file__).with_name("driver.conf"))
         self.theme_mode = "System"
         self.startup()
-        apply_custom_theme(self.theme_mode)
+        self.palette = apply_custom_theme(self.theme_mode)
+        self.build_window()
+        self._loading = False
+        self.update_profile_preview()
+        self.set_active_navigation("dpi")
+        self.set_device_status(self._device_state)
+        if self._startup_error:
+            self.show_feedback(self._startup_error, error=True)
 
-        # Main Layout VBox
-        self.main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self._wallpaper_monitor, self._wallpaper_watcher = watch_wallpaper_config(
+            _CONFIG_JSON, self.request_theme)
+        self._sources.append(self._wallpaper_watcher.poll_source)
+        self._sources.append(GLib.timeout_add_seconds(2, self.poll_device_status))
+        self._sources.append(GLib.unix_signal_add(
+            GLib.PRIORITY_DEFAULT, signal.SIGINT, self.on_quit_signal))
+        self.workspace.connect("size-allocate", self.on_window_size_allocate)
+        self.connect("key-press-event", self.on_key_pressed)
+        self.connect("destroy", self.on_destroy)
+
+    # ------------------------------------------------------------------ Shell
+    def build_window(self):
+        header = Gtk.HeaderBar(title="Fantech X9 Thor", subtitle="Mouse settings")
+        header.set_show_close_button(True)
+        self.set_titlebar(header)
+
+        appearance = styled(Gtk.MenuButton(), "icon-button")
+        appearance.add(icon("weather-clear-night-symbolic"))
+        appearance.set_tooltip_text("Appearance · follows your desktop wallpaper")
+        appearance.get_accessible().set_name("Appearance")
+        popover = Gtk.Popover.new(appearance)
+        theme_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
+        theme_box.pack_start(text_label("Appearance", "section-title"), False, False, 0)
+        theme_box.pack_start(text_label("Colors from your wallpaper", "setting-description"), False, False, 0)
+        self.theme_modes = ["System", "Light", "Dark"]
+        self.theme_combo = self.make_combo(self.theme_modes, self.theme_mode, self.on_theme_changed)
+        self.theme_combo.get_accessible().set_name("Color scheme")
+        theme_box.pack_start(self.theme_combo, False, False, 0)
+        popover.add(theme_box)
+        theme_box.show_all()
+        appearance.set_popover(popover)
+        header.pack_end(appearance)
+
+        self.main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(self.main_box)
+        self.workspace = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12), "app-workspace")
+        self.main_box.pack_start(self.workspace, True, True, 0)
 
-        # Header Stack Switcher (Tabs) - Full Width
+        self.sidebar = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "navigation-drawer")
+        self.sidebar.set_size_request(248, -1)
+        self.workspace.pack_start(self.sidebar, False, False, 0)
+        brand = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12), "drawer-brand")
+        self.brand_icon = styled(icon("input-mouse-symbolic", 30), "brand-icon")
+        brand.pack_start(self.brand_icon, False, False, 0)
+        self.brand_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.brand_text.pack_start(text_label("X9 Thor", "brand-title"), False, False, 0)
+        self.brand_text.pack_start(text_label("Make it feel like you.", "brand-subtitle"), False, False, 0)
+        brand.pack_start(self.brand_text, True, True, 0)
+        self.sidebar.pack_start(brand, False, False, 0)
+
+        self.navigation_items, self.navigation_labels = [], []
+        for name, title, image, _description in PAGES:
+            button = styled(Gtk.Button(), "navigation-item")
+            button.set_tooltip_text(title)
+            button.get_accessible().set_name(title)
+            content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+            content.pack_start(icon(image, 22), False, False, 0)
+            label = text_label(title)
+            content.pack_start(label, True, True, 0)
+            button.add(content)
+            button.connect("clicked", self.on_navigation_item_clicked, name)
+            self.navigation_items.append(button)
+            self.navigation_labels.append(label)
+            self.sidebar.pack_start(button, False, False, 0)
+
+        self.sidebar.pack_start(Gtk.Box(), True, True, 0)
+        self.sidebar_summary = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10), "drawer-summary")
+        self.profile_preview_value = text_label("", "summary-title", wrap=True)
+        self.sidebar_summary.pack_start(self.profile_preview_value, False, False, 0)
+        status_box = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7), "device-status")
+        self.device_status_icon = icon("network-wired-symbolic", 14)
+        self.device_status = text_label("Checking mouse…")
+        status_box.pack_start(self.device_status_icon, False, False, 0)
+        status_box.pack_start(self.device_status, True, True, 0)
+        self.status_box = status_box
+        self.sidebar_summary.pack_start(status_box, False, False, 0)
+        self.sidebar_summary.pack_start(text_label("USB · 18F8:0FC0", "device-id"), False, False, 0)
+        self.sidebar.pack_start(self.sidebar_summary, False, False, 0)
+        self.rail_status = styled(icon("network-wired-symbolic", 20), "rail-status")
+        self.sidebar.pack_start(self.rail_status, False, False, 0)
+        self.reconfigure_button = styled(Gtk.Button(), "navigation-item")
+        reconnect_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        reconnect_box.pack_start(icon("view-refresh-symbolic", 20), False, False, 0)
+        self.reconnect_label = text_label("Reconnect mouse")
+        reconnect_box.pack_start(self.reconnect_label, True, True, 0)
+        self.reconfigure_button.add(reconnect_box)
+        self.reconfigure_button.set_tooltip_text("Reconnect mouse without discarding your edits")
+        self.reconfigure_button.get_accessible().set_name("Reconnect mouse")
+        self.reconfigure_button.connect("clicked", self.reconfigure_button_clicked)
+        self.sidebar.pack_start(self.reconfigure_button, False, False, 8)
+
+        self.content_box = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "content-panel")
+        self.content_box.set_hexpand(True)
+        self.workspace.pack_start(self.content_box, True, True, 0)
+        self.page_header = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5), "page-header")
+        self.page_heading = text_label("DPI & profiles", "page-heading", wrap=True)
+        self.page_description = text_label(PAGES[0][3], "page-description", wrap=True)
+        self.page_header.pack_start(self.page_heading, False, False, 0)
+        self.page_header.pack_start(self.page_description, False, False, 0)
+        self.content_box.pack_start(self.page_header, False, False, 0)
+
+        self.feedback = Gtk.Revealer()
+        self.feedback.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+        self.feedback.set_transition_duration(150)
+        self.feedback_box = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10), "feedback-banner")
+        self.feedback_icon = icon("dialog-information-symbolic", 18)
+        self.feedback_label = text_label("", wrap=True)
+        self.feedback_label.set_hexpand(True)
+        dismiss = styled(Gtk.Button(), "icon-button")
+        dismiss.add(icon("window-close-symbolic", 16))
+        dismiss.set_tooltip_text("Dismiss message")
+        dismiss.connect("clicked", lambda _button: self.feedback.set_reveal_child(False))
+        self.feedback_box.pack_start(self.feedback_icon, False, False, 0)
+        self.feedback_box.pack_start(self.feedback_label, True, True, 0)
+        self.feedback_box.pack_end(dismiss, False, False, 0)
+        self.feedback.add(self.feedback_box)
+        self.content_box.pack_start(self.feedback, False, False, 0)
+
         self.stack = Gtk.Stack()
-        self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
-        self.stack.set_transition_duration(100)
-
-        self.stack_switcher = Gtk.StackSwitcher()
-        self.stack_switcher.set_stack(self.stack)
-        self.stack_switcher.set_hexpand(True)
-        self.stack_switcher.set_halign(Gtk.Align.FILL)
-
-        switcher_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        switcher_box.set_margin_top(12)
-        switcher_box.set_margin_bottom(8)
-        switcher_box.set_margin_start(12)
-        switcher_box.set_margin_end(12)
-        switcher_box.pack_start(self.stack_switcher, True, True, 0)
-        self.main_box.pack_start(switcher_box, False, False, 0)
-
-        # Build Pages
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(150)
+        self.stack.set_hhomogeneous(True)
+        self.stack.set_vhomogeneous(True)
         self.page_dpi = self.build_dpi_page()
         self.page_buttons = self.build_buttons_page()
         self.page_lighting = self.build_lighting_page()
         self.page_firekey = self.build_firekey_page()
+        for page, (name, title, _icon, _description) in zip(
+                (self.page_dpi, self.page_buttons, self.page_lighting, self.page_firekey), PAGES):
+            self.stack.add_titled(page, name, title)
+        self.stack.connect("notify::visible-child-name", self.on_page_changed)
+        self.content_box.pack_start(self.stack, True, True, 0)
 
-        self.stack.add_titled(self.page_dpi, "dpi", "DPI & Profiles")
-        self.stack.add_titled(self.page_buttons, "buttons", "Button Mapping")
-        self.stack.add_titled(self.page_lighting, "lighting", "RGB Lighting")
-        self.stack.add_titled(self.page_firekey, "firekey", "Fire Key Macro")
-
-        for child in self.stack_switcher.get_children():
-            child.set_hexpand(True)
-
-        self.main_box.pack_start(self.stack, True, True, 0)
-
-        # Footer Action Bar
-        self.action_bar = Gtk.ActionBar()
-        self.main_box.pack_end(self.action_bar, False, False, 0)
-
-        self.reconfigure_button = Gtk.Button(label="Reconfigure Device")
-        self.reconfigure_button.get_style_context().add_class("secondary-btn")
-        self.reconfigure_button.connect("clicked", self.reconfigure_button_clicked)
-        self.action_bar.pack_start(self.reconfigure_button)
-
-        # Theme selector
-        theme_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        theme_lbl = Gtk.Label(label="Theme:")
-        theme_box.pack_start(theme_lbl, False, False, 0)
-        self.theme_modes = ["System", "Light", "Dark"]
-        self.theme_combo = Gtk.ComboBoxText()
-        for m in self.theme_modes:
-            self.theme_combo.append_text(m)
-        self.theme_combo.set_active(self.theme_modes.index(self.theme_mode)
-                                    if self.theme_mode in self.theme_modes else 0)
-        self.theme_combo.connect("changed", self.on_theme_changed)
-        theme_box.pack_start(self.theme_combo, False, False, 0)
-        self.action_bar.pack_start(theme_box)
-
-        self.save_button = Gtk.Button(label="Save Config")
-        self.save_button.get_style_context().add_class("secondary-btn")
+        self.action_bar = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10), "action-footer")
+        self.footer_status = text_label("Settings loaded", "footer-status", wrap=True)
+        self.footer_status.set_hexpand(True)
+        self.action_bar.pack_start(self.footer_status, True, True, 0)
+        self.save_button = styled(Gtk.Button(label="Save config"), "secondary-btn")
+        self.save_button.set_tooltip_text("Save to disk · Ctrl+S")
         self.save_button.connect("clicked", self.on_save_button_clicked)
-        self.action_bar.pack_end(self.save_button)
-
-        self.apply_button = Gtk.Button(label="Apply to Mouse")
-        self.apply_button.get_style_context().add_class("primary-btn")
+        self.apply_button = styled(Gtk.Button(label="Apply to mouse"), "primary-btn")
+        self.apply_button.set_tooltip_text("Write these settings to the connected mouse · Ctrl+Enter")
         self.apply_button.connect("clicked", self.on_apply_button_clicked)
-        self.action_bar.pack_end(self.apply_button)
-
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self.on_quit_signal)
-
-    # --------------------------------------------------------------------------
-    # PAGE BUILDERS
-    # --------------------------------------------------------------------------
-    def build_dpi_page(self):
-        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        container.set_border_width(20)
-
-        title_label = Gtk.Label(label="DPI Profile Configuration")
-        title_label.set_halign(Gtk.Align.START)
-        title_label.get_style_context().add_class("card-title")
-        container.pack_start(title_label, False, False, 0)
-
-        hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        container.pack_start(hbox, True, True, 0)
-
-        last_index = len(self.supported_dpis) - 1
-        self.dpi_scroll_acc = [0.0 for _ in range(6)]
-        self.dpis = []
-        self.profile_state = []
-        self.profile_name = []
-        self.active_profiles = []
-        self.profile_cards = []
-        self.dpi_badges = []
-
-        self.profile_color_container = [Gdk.RGBA() for _ in range(6)]
-        self.set_default_colors()
-        self.colors = []
-
-        for i in range(6):
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            card.get_style_context().add_class("profile-card")
-            if i == (self.current_active_profile - 1):
-                card.get_style_context().add_class("active-profile")
-            self.profile_cards.append(card)
-
-            # Profile Header Radio & Label
-            top_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-            top_box.set_halign(Gtk.Align.CENTER)
-
-            radio = Gtk.RadioButton()
-            if i > 0:
-                radio.join_group(self.active_profiles[0])
-            self.active_profiles.append(radio)
-            radio.connect("toggled", self.on_active_profile_toggled, i)
-            top_box.pack_start(radio, False, False, 0)
-
-            lbl = Gtk.Label(label=f"P{i + 1}")
-            lbl.get_style_context().add_class("card-title")
-            top_box.pack_start(lbl, False, False, 0)
-
-            card.pack_start(top_box, False, False, 0)
-
-            # DPI Value Badge
-            badge = Gtk.Label(label=f"{self.profile_dpi_configs[i]} DPI")
-            badge.get_style_context().add_class("dpi-badge")
-            self.dpi_badges.append(badge)
-            card.pack_start(badge, False, False, 0)
-
-            # DPI Vertical Scale
-            scale = Gtk.Scale.new_with_range(Gtk.Orientation.VERTICAL, 0, last_index, 1)
-            scale.set_inverted(True)
-            scale.set_draw_value(False)
-            scale.set_value(self.dpi_to_index(self.profile_dpi_configs[i]))
-            scale.connect("scroll-event", self.on_dpi_scrolled, i)
-            scale.connect("value-changed", self.on_dpi_changed, i)
-            self.dpis.append(scale)
-            card.pack_start(scale, True, True, 0)
-
-            # Color Picker
-            color_btn = Gtk.ColorButton()
-            color_btn.connect("color-set", self.on_color_changed, i)
-            color_btn.set_rgba(self.profile_color_container[i])
-            self.colors.append(color_btn)
-            card.pack_start(color_btn, False, False, 0)
-
-            # Enable/Disable Checkbox
-            chk = Gtk.CheckButton(label="Enable")
-            chk.set_active(True if self.profile_states[i] == 1 else False)
-            chk.connect("toggled", self.on_state_toggled, i)
-            chk.set_halign(Gtk.Align.CENTER)
-            self.profile_state.append(chk)
-            card.pack_start(chk, False, False, 0)
-
-            hbox.pack_start(card, True, True, 0)
-
-            # Sync initial DPI
-            self.profile_dpi_configs[i] = self.supported_dpis[int(scale.get_value())]
-
-        self.active_profiles[self.current_active_profile - 1].set_active(True)
-        return container
-
-    def build_buttons_page(self):
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-
-        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        container.set_border_width(20)
-        scrolled.add(container)
-
-        # Section 1: Button Mapping Card
-        card_buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        card_buttons.get_style_context().add_class("card-frame")
-        container.pack_start(card_buttons, False, False, 0)
-
-        lbl1 = Gtk.Label(label="Mouse Button Remapping")
-        lbl1.set_halign(Gtk.Align.START)
-        lbl1.get_style_context().add_class("card-title")
-        card_buttons.pack_start(lbl1, False, False, 0)
-
-        self.button_states = ["left", "middle", "right", "forward", "backward"]
-        self.button_state_store = Gtk.ListStore(str)
-        for st in self.button_states:
-            self.button_state_store.append([st])
-
-        grid = Gtk.Grid(column_spacing=16, row_spacing=12)
-        card_buttons.pack_start(grid, False, False, 0)
-
-        buttons_def = [
-            ("Left Button:", "left", self.on_left_button_state_changed),
-            ("Right Button:", "right", self.on_right_button_state_changed),
-            ("Middle Button:", "middle", self.on_middle_button_state_changed),
-            ("Forward Button:", "forward", self.on_forward_button_state_changed),
-            ("Backward Button:", "backward", self.on_backward_button_state_changed)
-        ]
-
-        for idx, (label_text, btn_key, cb) in enumerate(buttons_def):
-            lbl = Gtk.Label(label=label_text)
-            lbl.set_halign(Gtk.Align.START)
-
-            combo = Gtk.ComboBox()
-            combo.set_model(self.button_state_store)
-            combo.set_active(self.button_states.index(self.current_buttons_state[btn_key]))
-            combo.connect("changed", cb)
-
-            renderer = Gtk.CellRendererText()
-            combo.pack_start(renderer, True)
-            combo.add_attribute(renderer, "text", 0)
-
-            grid.attach(lbl, 0, idx, 1, 1)
-            grid.attach(combo, 1, idx, 1, 1)
-
-            if btn_key == "left":
-                self.left_button = combo
-            elif btn_key == "right":
-                self.right_button = combo
-            elif btn_key == "middle":
-                self.middle_button = combo
-            elif btn_key == "forward":
-                self.forward_button = combo
-            elif btn_key == "backward":
-                self.backward_button = combo
-
-        # Section 2: Scroll Wheel Mode Card
-        card_wheel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        card_wheel.get_style_context().add_class("card-frame")
-        container.pack_start(card_wheel, False, False, 0)
-
-        lbl2 = Gtk.Label(label="Scroll Wheel Functionality")
-        lbl2.set_halign(Gtk.Align.START)
-        lbl2.get_style_context().add_class("card-title")
-        card_wheel.pack_start(lbl2, False, False, 0)
-
-        hbox_wheel = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        card_wheel.pack_start(hbox_wheel, False, False, 0)
-
-        lbl_wheel = Gtk.Label(label="Scroll Wheel Mode:")
-        hbox_wheel.pack_start(lbl_wheel, False, False, 0)
-
-        self.scrollwheel_states = ["Volume", "Scroll"]
-        self.scrollwheel_state_store = Gtk.ListStore(str)
-        for st in self.scrollwheel_states:
-            self.scrollwheel_state_store.append([st])
-
-        self.scrollwheel = Gtk.ComboBox()
-        self.scrollwheel.set_model(self.scrollwheel_state_store)
-        self.scrollwheel.set_active(self.scrollwheel_states.index(self.current_scrollwheel_state))
-        self.scrollwheel.connect("changed", self.on_scrollwheel_state_changed)
-        renderer = Gtk.CellRendererText()
-        self.scrollwheel.pack_start(renderer, True)
-        self.scrollwheel.add_attribute(renderer, "text", 0)
-        hbox_wheel.pack_start(self.scrollwheel, True, True, 0)
-
-        return scrolled
-
-    def build_lighting_page(self):
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-
-        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        container.set_border_width(20)
-        scrolled.add(container)
-
-        # Section 1: Color Scheme Card
-        card_scheme = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        card_scheme.get_style_context().add_class("card-frame")
-        container.pack_start(card_scheme, False, False, 0)
-
-        lbl_scheme = Gtk.Label(label="RGB Lighting Effects")
-        lbl_scheme.set_halign(Gtk.Align.START)
-        lbl_scheme.get_style_context().add_class("card-title")
-        card_scheme.pack_start(lbl_scheme, False, False, 0)
-
-        grid_scheme = Gtk.Grid(column_spacing=16, row_spacing=12)
-        card_scheme.pack_start(grid_scheme, False, False, 0)
-
-        lbl_mode = Gtk.Label(label="Color Scheme Mode:")
-        lbl_mode.set_halign(Gtk.Align.START)
-        grid_scheme.attach(lbl_mode, 0, 0, 1, 1)
-
-        self.schemes = ["Fixed", "Cyclic", "Static", "Off"]
-        self.color_schemes = Gtk.ListStore(str)
-        for scheme in self.schemes:
-            self.color_schemes.append([scheme])
-
-        self.scheme_combo = Gtk.ComboBox()
-        self.scheme_combo.set_model(self.color_schemes)
-        self.scheme_combo.set_active(self.schemes.index(self.rgb_color_change_scheme))
-        self.scheme_combo.connect("changed", self.on_scheme_changed)
-        renderer = Gtk.CellRendererText()
-        self.scheme_combo.pack_start(renderer, True)
-        self.scheme_combo.add_attribute(renderer, "text", 0)
-        grid_scheme.attach(self.scheme_combo, 1, 0, 1, 1)
-
-        lbl_timer = Gtk.Label(label="Effect Duration / Speed:")
-        lbl_timer.set_halign(Gtk.Align.START)
-        grid_scheme.attach(lbl_timer, 0, 1, 1, 1)
-
-        self.scheme_timers = [1, 2, 3, 4, 5, 6]
-        self.color_scheme_timers = Gtk.ListStore(int)
-        for timer in self.scheme_timers:
-            self.color_scheme_timers.append([timer])
-
-        self.scheme_timer_combo = Gtk.ComboBox()
-        self.scheme_timer_combo.set_model(self.color_scheme_timers)
-        self.scheme_timer_combo.connect("changed", self.on_current_scheme_timer_changed)
-        self.scheme_timer_combo.set_active(self.scheme_timers.index(self.current_scheme_timer))
-        renderer2 = Gtk.CellRendererText()
-        self.scheme_timer_combo.pack_start(renderer2, True)
-        self.scheme_timer_combo.add_attribute(renderer2, "text", 0)
-        grid_scheme.attach(self.scheme_timer_combo, 1, 1, 1, 1)
-
-        # Section 2: Cyclic Colors Selection Card
-        card_cyclic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        card_cyclic.get_style_context().add_class("card-frame")
-        container.pack_start(card_cyclic, False, False, 0)
-
-        lbl_cyc_title = Gtk.Label(label="Active Cyclic Colors")
-        lbl_cyc_title.set_halign(Gtk.Align.START)
-        lbl_cyc_title.get_style_context().add_class("card-title")
-        card_cyclic.pack_start(lbl_cyc_title, False, False, 0)
-
-        flowbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        card_cyclic.pack_start(flowbox, False, False, 0)
-
-        self.cyclic_colors_state = []
-        for colorname in self.cyclic_colors.keys():
-            chk = Gtk.CheckButton(label=colorname)
-            chk.set_active(True if self.cyclic_colors[colorname] == 1 else False)
-            chk.connect("toggled", self.on_cyclic_color_changed)
-            self.cyclic_colors_state.append(chk)
-            flowbox.pack_start(chk, True, True, 0)
-
-        return scrolled
-
-    def build_firekey_page(self):
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-
-        container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        container.set_border_width(20)
-        scrolled.add(container)
-
-        # Card Frame
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        card.get_style_context().add_class("card-frame")
-        container.pack_start(card, False, False, 0)
-
-        # Header Switch
-        switch_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        card.pack_start(switch_box, False, False, 0)
-
-        title = Gtk.Label(label="Software Fire Key / Auto-Clicker")
-        title.set_halign(Gtk.Align.START)
-        title.get_style_context().add_class("card-title")
-        switch_box.pack_start(title, True, True, 0)
-
-        self.fire_key_switch = Gtk.Switch()
-        self.fire_key_switch.set_active(self.fire_key_enabled)
-        self.fire_key_switch.connect("notify::active", self.on_fire_key_switch_toggled)
-        switch_box.pack_end(self.fire_key_switch, False, False, 0)
-
-        # Configuration Grid
-        self.fire_grid = Gtk.Grid(column_spacing=16, row_spacing=12)
-        card.pack_start(self.fire_grid, False, False, 0)
-
-        self.fire_mode_combo = self.make_fire_combo(fire_key.MODES, self.fire_key_mode,
-                                                    self.on_fire_mode_changed)
-        self.fire_trigger_combo = self.make_fire_combo(fire_key.BUTTONS, self.fire_key_trigger,
-                                                       self.on_fire_trigger_changed)
-        self.fire_target_combo = self.make_fire_combo(fire_key.BUTTONS, self.fire_key_target,
-                                                      self.on_fire_target_changed)
-
-        self.fire_cps_spin = Gtk.SpinButton.new_with_range(1, 50, 1)
-        self.fire_cps_spin.set_value(self.fire_key_cps)
-        self.fire_cps_spin.connect("value-changed", self.on_fire_cps_changed)
-
-        self.fire_delay_spin = Gtk.SpinButton.new_with_range(5, 100, 5)
-        self.fire_delay_spin.set_value(self.fire_key_delay)
-        self.fire_delay_spin.connect("value-changed", self.on_fire_delay_changed)
-
-        rows = [("Mode:", self.fire_mode_combo),
-                ("Trigger button:", self.fire_trigger_combo),
-                ("Output click:", self.fire_target_combo),
-                ("Auto click (clicks/sec):", self.fire_cps_spin),
-                ("Double click delay (ms):", self.fire_delay_spin)]
-
-        for row, (text, widget) in enumerate(rows):
-            label = Gtk.Label(label=text)
-            label.set_halign(Gtk.Align.START)
-            widget.set_hexpand(True)
-            self.fire_grid.attach(label, 0, row, 1, 1)
-            self.fire_grid.attach(widget, 1, row, 1, 1)
-
-        note = Gtk.Label()
-        note.set_markup("<small><i>Runs as background daemon via evdev/uinput. Remains active when window is closed.</i></small>")
-        note.set_halign(Gtk.Align.START)
-        card.pack_start(note, False, False, 0)
-
-        return scrolled
-
-    # --------------------------------------------------------------------------
-    # EVENT HANDLERS & LOGIC
-    # --------------------------------------------------------------------------
-    def startup(self):
-        self.find_device()
-        state = self.device_state()
-        alert = Gtk.MessageDialog()
-        alert.add_button("Close", Gtk.ResponseType.CLOSE)
-        alert.props.use_markup = True
-        if state == -1:
-            alert.set_markup('''Insufficient Permissions! Try adding a udev rule for your mouse, follow the guide <a 
-            href="https://wiki.archlinux.org/index.php/udev
-            #Accessing_firmware_programmers_and_USB_virtual_comm_devicesrunning" title="Arch Wiki Guide">here</a>. 
-            Running as root will probably work too but not recommended''')
-            alert.run()
-            alert.destroy()
-        elif state == -2:
-            alert.set_markup("Device not found! Try Replugging.")
-            alert.run()
-            alert.destroy()
-
-        try:
-            with open(self.config_location, "r") as file:
-                pass
-            self.retrieve_configs()
-        except FileNotFoundError:
-            print("Config file not found. Creating...")
-            self.save_configs()
-
-    def save_configs(self):
-        config = configparser.ConfigParser()
-
-        profiles = ["profile_1", "profile_2", "profile_3", "profile_4", "profile_5", "profile_6"]
-        config["Active_Profile"] = {"Profile": self.current_active_profile}
-        config["Profile_DPIs"] = dict(zip(profiles, self.profile_dpi_configs))
-        config["Profile_States"] = dict(zip(profiles, self.profile_states))
-        config["Profile_Colors"] = dict(zip(profiles, self.profile_color_configs))
-        config["Color_Scheme"] = {"type": self.rgb_color_change_scheme, "duration": self.current_scheme_timer}
-        config["Cyclic_Colors"] = self.cyclic_colors
-        config["Scroll_Wheel"] = {"type": self.current_scrollwheel_state}
-        config["Button_Config"] = dict(zip(self.current_buttons_state.keys(), self.current_buttons_state.values()))
-        config["Appearance"] = {"theme": self.theme_mode}
-
-        with open(self.config_location, "w") as configfile:
-            config.write(configfile)
-
-    def retrieve_configs(self):
-        config = configparser.ConfigParser()
-        config.read(self.config_location)
-
-        # Keep defaults for missing sections/keys (e.g. older config versions).
-        self.current_active_profile = config.getint(
-            "Active_Profile", "profile",
-            fallback=self.current_active_profile
-        )
-        self.current_active_profile = max(1, min(6, self.current_active_profile))
-
-        profiles = [f"profile_{i}" for i in range(1, 7)]
-
-        for i, key in enumerate(profiles):
-            self.profile_dpi_configs[i] = config.getint(
-                "Profile_DPIs", key, fallback=self.profile_dpi_configs[i]
-            )
-            self.profile_states[i] = config.getint(
-                "Profile_States", key, fallback=self.profile_states[i]
-            )
-            self.profile_color_configs[i] = config.get(
-                "Profile_Colors", key, fallback=self.profile_color_configs[i]
-            )
-
-        self.rgb_color_change_scheme = config.get(
-            "Color_Scheme", "type",
-            fallback=self.rgb_color_change_scheme
-        )
-        self.current_scheme_timer = config.getint(
-            "Color_Scheme", "duration",
-            fallback=self.current_scheme_timer
-        )
-        self.current_scheme_timer = max(1, min(6, self.current_scheme_timer))
-
-        for color_name, default_state in self.cyclic_colors.items():
-            self.cyclic_colors[color_name] = config.getint(
-                "Cyclic_Colors", color_name.lower(),
-                fallback=default_state
-            )
-
-        self.current_scrollwheel_state = config.get(
-            "Scroll_Wheel", "type",
-            fallback=self.current_scrollwheel_state
-        )
-
-        for button_name, default_state in self.current_buttons_state.items():
-            self.current_buttons_state[button_name] = config.get(
-                "Button_Config", button_name,
-                fallback=default_state
-            )
-
-        # Appearance was already saved, but previously never restored.
-        self.theme_mode = config.get(
-            "Appearance", "theme", fallback=self.theme_mode
-        )
-        if self.theme_mode not in ("System", "Light", "Dark"):
-            self.theme_mode = "System"
-
-    def on_theme_changed(self, combo):
-        theme = combo.get_active_text()
-        if theme not in self.theme_modes:
+        self.action_bar.pack_start(self.save_button, False, False, 0)
+        self.action_bar.pack_start(self.apply_button, False, False, 0)
+        self.content_box.pack_end(self.action_bar, False, False, 0)
+        self.apply_responsive_layout(1280)
+
+    def set_active_navigation(self, name):
+        if name not in [page[0] for page in PAGES]:
             return
+        if self.stack.get_visible_child_name() != name:
+            self.stack.set_visible_child_name(name)
+        for button, (page, title, _image, description) in zip(self.navigation_items, PAGES):
+            button.get_style_context().remove_class("selected")
+            button.get_accessible().set_description("Current page" if page == name else "")
+            if page == name:
+                styled(button, "selected")
+                self.page_heading.set_text(title)
+                self.page_description.set_text(description)
 
-        self.theme_mode = theme
-        apply_custom_theme(theme)
+    def on_navigation_item_clicked(self, _button, name):
+        self.set_active_navigation(name)
 
-    def make_fire_combo(self, items, active, callback):
+    def on_page_changed(self, *_args):
+        self.set_active_navigation(self.stack.get_visible_child_name())
+
+    def on_window_size_allocate(self, _window, allocation):
+        if allocation.width == self._layout_width:
+            return
+        self._layout_width = allocation.width
+        # Reparenting inside size-allocate loses GTK's queued allocation. Wait
+        # until this allocation has finished before changing either topology.
+        if self._responsive_source is None:
+            self._responsive_source = GLib.idle_add(self.finish_responsive_layout)
+
+    def finish_responsive_layout(self):
+        self._responsive_source = None
+        if not self._destroyed:
+            self.apply_responsive_layout(self._layout_width)
+        return False
+
+    def apply_responsive_layout(self, width):
+        rail, compact = width < 900, width < 1200
+        if rail != self._rail:
+            self._rail = rail
+            self.sidebar.set_size_request(64 if rail else 248, -1)
+            style = self.sidebar.get_style_context()
+            (style.add_class if rail else style.remove_class)("icon-rail")
+            for widget in [self.brand_text, self.sidebar_summary, self.reconnect_label] + self.navigation_labels:
+                widget.set_no_show_all(False)
+                widget.show_all()
+                widget.set_no_show_all(True)
+                widget.set_visible(not rail)
+            self.rail_status.set_no_show_all(True)
+            self.rail_status.set_visible(rail)
+
+        for layout in self._page_layouts:
+            paned, primary, detail = layout["paned"], layout["primary"], layout["detail"]
+            if layout["compact"] != compact:
+                layout["compact"] = compact
+                paned.remove(primary)
+                paned.remove(detail)
+                paned.set_orientation(Gtk.Orientation.VERTICAL if compact else Gtk.Orientation.HORIZONTAL)
+                paned.pack1(detail if compact else primary, resize=not compact, shrink=True)
+                paned.pack2(primary if compact else detail, resize=compact, shrink=True)
+                layout["panel"].get_style_context().remove_class("compact-detail")
+                if compact:
+                    styled(layout["panel"], "compact-detail")
+                for widget in layout["large_parts"]:
+                    widget.set_no_show_all(False)
+                    widget.show_all()
+                    widget.set_no_show_all(True)
+                    widget.set_visible(not compact)
+                layout["summary"].set_no_show_all(True)
+                layout["summary"].set_visible(compact)
+                layout["size"] = None
+
+    def on_page_layout_allocate(self, paned, allocation, layout):
+        size = (allocation.width, allocation.height, layout["compact"])
+        if layout["size"] == size:
+            return
+        layout["size"] = size
+        if layout["source"] is None:
+            layout["source"] = GLib.idle_add(self.finish_page_layout, layout)
+
+    def finish_page_layout(self, layout):
+        layout["source"] = None
+        if self._destroyed:
+            return False
+        paned = layout["paned"]
+        if layout["compact"]:
+            paned.set_position(94)
+        else:
+            margins = paned.get_style_context().get_margin(Gtk.StateFlags.NORMAL)
+            available = paned.get_allocated_width() - margins.left - margins.right
+            handle = paned.get_handle_window()
+            gap = handle.get_width() if handle else 16
+            detail_width = min(420, max(330, int(available * 0.34)))
+            paned.set_position(max(0, available - detail_width - gap))
+        return False
+
+    # ---------------------------------------------------------- Page building
+    def make_section(self, title, description=None):
+        section = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4), "section-block")
+        section.pack_start(text_label(title, "section-title"), False, False, 0)
+        if description:
+            section.pack_start(text_label(description, "section-hint", wrap=True), False, False, 0)
+        body = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "row-list")
+        section.pack_start(body, False, False, 0)
+        return section, body
+
+    def make_row(self, title, widget, description=None):
+        row = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16), "setting-row")
+        labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        labels.set_hexpand(True)
+        label = text_label(title, "setting-label", wrap=True)
+        labels.pack_start(label, False, False, 0)
+        if description:
+            labels.pack_start(text_label(description, "setting-description", wrap=True), False, False, 0)
+        row.pack_start(labels, True, True, 0)
+        widget.set_valign(Gtk.Align.CENTER)
+        widget.get_accessible().set_name(title)
+        if isinstance(widget, (Gtk.ComboBox, Gtk.SpinButton)):
+            widget.set_size_request(160, -1)
+        row.pack_end(widget, False, False, 0)
+        self._control_rows[widget] = row
+        return row
+
+    def make_combo(self, items, active, callback, labels=None):
         combo = Gtk.ComboBoxText()
         for item in items:
-            combo.append_text(item)
-        combo.set_active(items.index(active))
+            combo.append(str(item), (labels or {}).get(item, str(item)))
+        combo.set_active_id(str(active))
         combo.connect("changed", callback)
         return combo
 
-    def on_fire_key_switch_toggled(self, switch, param):
+    def make_fire_combo(self, items, active, callback):
+        return self.make_combo(items, active, callback,
+                               {name: name.capitalize() + " button" for name in fire_key.BUTTONS})
+
+    def wrap_page(self, content, name):
+        content.set_margin_bottom(4)
+        primary = Gtk.ScrolledWindow()
+        primary.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        primary.set_overlay_scrolling(True)
+        primary.add(content)
+        panel, parts, summary = self.build_detail_pane(name)
+        detail = Gtk.ScrolledWindow()
+        detail.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        detail.set_overlay_scrolling(True)
+        detail.add(panel)
+        paned = styled(Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL), "page-layout")
+        paned.set_wide_handle(True)
+        paned.pack1(primary, resize=True, shrink=True)
+        paned.pack2(detail, resize=False, shrink=True)
+        layout = dict(paned=paned, primary=primary, detail=detail, panel=panel, large_parts=parts,
+                      summary=summary, compact=None, size=None, source=None)
+        self._page_layouts.append(layout)
+        paned.connect("size-allocate", self.on_page_layout_allocate, layout)
+        return paned
+
+    def build_dpi_page(self):
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+        section, body = self.make_section(
+            "Sensitivity", "Select a profile. Its switch includes it in the DPI button's cycle.")
+        content.pack_start(section, False, False, 0)
+        self.dpi_scroll_acc = [0.0] * 6
+        self.dpis, self.profile_state, self.active_profiles = [], [], []
+        self.profile_cards, self.dpi_badges, self.colors = [], [], []
+        self.profile_color_container = [Gdk.RGBA() for _ in range(6)]
+        self.set_default_colors()
+        for index in range(6):
+            row = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "setting-row", "profile-row", f"profile-{index + 1}")
+            self.profile_cards.append(row)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            radio = Gtk.RadioButton.new_with_label_from_widget(
+                self.active_profiles[0] if self.active_profiles else None, f"Profile {index + 1}")
+            radio.set_tooltip_text(f"Select profile {index + 1} as the active profile")
+            radio.set_hexpand(True)
+            self.active_profiles.append(radio)
+            top.pack_start(radio, True, True, 0)
+            badge = styled(Gtk.Label(label=f"{self.profile_dpi_configs[index]} DPI"), "dpi-badge")
+            badge.set_width_chars(8)
+            self.dpi_badges.append(badge)
+            top.pack_start(badge, False, False, 0)
+            color = styled(Gtk.ColorButton(), "profile-color")
+            color.set_title(f"Profile {index + 1} LED color")
+            color.set_tooltip_text(f"Profile {index + 1} LED color")
+            color.get_accessible().set_name(f"Profile {index + 1} LED color")
+            color.set_rgba(self.profile_color_container[index])
+            color.connect("color-set", self.on_color_changed, index)
+            self.colors.append(color)
+            top.pack_start(color, False, False, 0)
+            enabled = Gtk.Switch()
+            enabled.set_valign(Gtk.Align.CENTER)
+            enabled.set_active(bool(self.profile_states[index]))
+            enabled.set_tooltip_text(f"Include profile {index + 1} in the DPI cycle")
+            enabled.get_accessible().set_name(f"Include profile {index + 1} in cycle")
+            enabled.connect("notify::active", self.on_state_switched, index)
+            self.profile_state.append(enabled)
+            top.pack_start(enabled, False, False, 0)
+            row.pack_start(top, False, False, 0)
+            scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, len(self.supported_dpis) - 1, 1)
+            scale.set_draw_value(False)
+            scale.set_round_digits(0)
+            scale.set_value(self.dpi_to_index(self.profile_dpi_configs[index]))
+            scale.get_accessible().set_name(f"Profile {index + 1} DPI")
+            scale.set_tooltip_text(f"{self.profile_dpi_configs[index]} DPI · drag, scroll or use arrow keys")
+            scale.connect("value-changed", self.on_dpi_changed, index)
+            scale.connect("scroll-event", self.on_dpi_scrolled, index)
+            self.dpis.append(scale)
+            row.pack_start(scale, False, False, 0)
+            body.pack_start(row, False, False, 1)
+            self.profile_dpi_configs[index] = self.supported_dpis[int(scale.get_value())]
+            self.dpi_badges[index].set_text(f"{self.profile_dpi_configs[index]} DPI")
+        self.active_profiles[self.current_active_profile - 1].set_active(True)
+        for index, radio in enumerate(self.active_profiles):
+            radio.connect("toggled", self.on_active_profile_toggled, index)
+        hint = text_label("200–4800 DPI · supported hardware steps only. Profile colors are independent of the app theme.",
+                          "section-hint", wrap=True)
+        content.pack_start(hint, False, False, 0)
+        return self.wrap_page(content, "dpi")
+
+    def build_buttons_page(self):
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        section, body = self.make_section("Button assignments", "Physical button on the left, reported action on the right.")
+        content.pack_start(section, False, False, 0)
+        self.button_states = list(fire_key.BUTTONS)
+        for key in ("left", "right", "middle", "forward", "backward"):
+            combo = self.make_combo(self.button_states, self.current_buttons_state[key],
+                                    lambda widget, name=key: self.on_button_state_changed(widget, name),
+                                    {name: name.capitalize() + " click" for name in self.button_states})
+            setattr(self, key + "_button", combo)
+            body.pack_start(self.make_row(key.capitalize() + " button", combo), False, False, 0)
+        section, body = self.make_section("Scroll wheel", "Use the wheel for scrolling or system volume.")
+        content.pack_start(section, False, False, 0)
+        self.scrollwheel_states = ["Scroll", "Volume"]
+        self.scrollwheel = self.make_combo(self.scrollwheel_states, self.current_scrollwheel_state,
+                                           self.on_scrollwheel_state_changed)
+        body.pack_start(self.make_row("Wheel mode", self.scrollwheel), False, False, 0)
+        return self.wrap_page(content, "buttons")
+
+    def build_lighting_page(self):
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        section, body = self.make_section("Lighting effect", "These settings change the mouse LEDs, not the desktop colors.")
+        content.pack_start(section, False, False, 0)
+        self.schemes = ["Fixed", "Cyclic", "Static", "Off"]
+        self.scheme_combo = self.make_combo(self.schemes, self.rgb_color_change_scheme, self.on_scheme_changed)
+        body.pack_start(self.make_row("Effect", self.scheme_combo), False, False, 0)
+        self.scheme_timers = [1, 2, 3, 4, 5, 6]
+        self.scheme_timer_combo = self.make_combo(self.scheme_timers, self.current_scheme_timer,
+                                                 self.on_current_scheme_timer_changed,
+                                                 {1: "1 · Slowest", 6: "6 · Fastest"})
+        body.pack_start(self.make_row("Effect speed", self.scheme_timer_combo, "Applies to fixed and cyclic effects."), False, False, 0)
+        self.cyclic_section, body = self.make_section("Effect colors", "Choose the colors available to the animated effects.")
+        content.pack_start(self.cyclic_section, False, False, 0)
+        flow = styled(Gtk.FlowBox(), "color-options")
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        flow.set_min_children_per_line(2)
+        flow.set_max_children_per_line(4)
+        flow.set_homogeneous(True)
+        self.cyclic_colors_state = []
+        for name, enabled in self.cyclic_colors.items():
+            check = Gtk.CheckButton(label=name)
+            check.set_active(bool(enabled))
+            check.connect("toggled", self.on_cyclic_color_changed)
+            self.cyclic_colors_state.append(check)
+            flow.add(check)
+        body.pack_start(flow, False, False, 0)
+        self._refresh_lighting_sensitivity()
+        return self.wrap_page(content, "lighting")
+
+    def build_firekey_page(self):
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        section, body = self.make_section("Background service", "Fire Key changes take effect immediately, without Apply.")
+        content.pack_start(section, False, False, 0)
+        self.fire_key_switch = Gtk.Switch()
+        self.fire_key_switch.set_active(self.fire_key_enabled)
+        self.fire_key_switch.connect("notify::active", self.on_fire_key_switch_toggled)
+        body.pack_start(self.make_row("Enable Fire Key", self.fire_key_switch,
+                                      "Keeps running after this window is closed."), False, False, 0)
+        section, body = self.make_section("Click behavior")
+        content.pack_start(section, False, False, 0)
+        self.fire_mode_combo = self.make_fire_combo(fire_key.MODES, self.fire_key_mode, self.on_fire_mode_changed)
+        self.fire_trigger_combo = self.make_fire_combo(fire_key.BUTTONS, self.fire_key_trigger, self.on_fire_trigger_changed)
+        self.fire_target_combo = self.make_fire_combo(fire_key.BUTTONS, self.fire_key_target, self.on_fire_target_changed)
+        self.fire_cps_spin = Gtk.SpinButton.new_with_range(1, 50, 1)
+        self.fire_cps_spin.set_value(self.fire_key_cps)
+        self.fire_cps_spin.connect("value-changed", self.on_fire_cps_changed)
+        self.fire_delay_spin = Gtk.SpinButton.new_with_range(5, 100, 5)
+        self.fire_delay_spin.set_value(self.fire_key_delay)
+        self.fire_delay_spin.connect("value-changed", self.on_fire_delay_changed)
+        for title, widget, description in (
+            ("Mode", self.fire_mode_combo, None),
+            ("Trigger button", self.fire_trigger_combo, "The physical button that activates Fire Key."),
+            ("Output click", self.fire_target_combo, None),
+            ("Clicks per second", self.fire_cps_spin, "1–50 CPS · auto-clicker modes only."),
+            ("Double-click delay", self.fire_delay_spin, "5–100 ms · double-click mode only."),
+        ):
+            body.pack_start(self.make_row(title, widget, description), False, False, 0)
+        content.pack_start(text_label("Requires evdev and permission to access the mouse and /dev/uinput.",
+                                      "section-hint", wrap=True), False, False, 0)
+        self._refresh_firekey_sensitivity()
+        return self.wrap_page(content, "firekey")
+
+    # ------------------------------------------------------------- Live detail
+    def build_detail_pane(self, name):
+        box = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), "detail-pane")
+        box.set_valign(Gtk.Align.START)
+        titles = {"dpi": "Profile preview", "buttons": "Your controls", "lighting": "Lighting preview", "firekey": "Fire Key setup"}
+        box.pack_start(text_label(titles[name], "detail-title"), False, False, 0)
+        summary = text_label("", "setting-description", wrap=True)
+        box.pack_start(summary, False, False, 0)
+        drawing = MousePreview(self, name)
+        box.pack_start(drawing, False, False, 0)
+        caption = text_label("Schematic · local settings preview", "detail-caption", wrap=True)
+        caption.set_xalign(0.5)
+        box.pack_start(caption, False, False, 0)
+        values = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), "detail-values")
+        box.pack_start(values, False, False, 0)
+        keys = {
+            "dpi": ("Active profile", "Resolution", "Profiles in cycle"),
+            "buttons": ("Physical button", "Reports as", "Wheel mode"),
+            "lighting": ("Effect", "Speed", "Effect colors"),
+            "firekey": ("Service", "Trigger", "Output", "Mode"),
+        }
+        labels = []
+        for key in keys[name]:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.pack_start(text_label(key, "detail-key"), True, True, 0)
+            value = text_label("", "detail-value", wrap=True)
+            value.set_xalign(1)
+            value.set_max_width_chars(24)
+            row.pack_end(value, True, True, 0)
+            labels.append(value)
+            values.pack_start(row, False, False, 0)
+        extras = []
+        if name == "dpi":
+            shortcuts = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.profile_shortcuts = []
+            for index in range(6):
+                button = styled(Gtk.Button(label=str(index + 1)), "profile-shortcut")
+                button.set_tooltip_text(f"Select profile {index + 1}")
+                button.get_accessible().set_name(f"Select profile {index + 1}")
+                button.connect("clicked", lambda _button, i=index: self.active_profiles[i].set_active(True))
+                self.profile_shortcuts.append(button)
+                shortcuts.pack_start(button, True, True, 0)
+            box.pack_start(shortcuts, False, False, 4)
+            extras.append(shortcuts)
+        notes = {
+            "dpi": "Preview updates as you edit. Apply writes the selected profile and all six DPI settings to the mouse.",
+            "buttons": "The highlighted button is the last assignment you edited. Apply writes your mappings to the mouse.",
+            "lighting": "A still preview of the selected effect. Apply writes the lighting settings to the mouse.",
+            "firekey": "The trigger is highlighted while enabled. This software feature runs independently of the mouse's saved settings.",
+        }
+        note = text_label(notes[name], "detail-caption", wrap=True)
+        box.pack_start(note, False, False, 4)
+        self._details[name] = dict(drawing=drawing, values=labels, summary=summary)
+        return box, [drawing, caption, values, note] + extras, summary
+
+    def update_profile_preview(self, profile=None):
+        if not hasattr(self, "profile_preview_value"):
+            return
+        index = self.current_active_profile - 1
+        dpi = self.profile_dpi_configs[index]
+        self.profile_preview_value.set_text(f"Profile {index + 1} · {dpi} DPI")
+        for number, row in enumerate(getattr(self, "profile_cards", [])):
+            style = row.get_style_context()
+            (style.add_class if number == index else style.remove_class)("active-profile")
+        for number, button in enumerate(getattr(self, "profile_shortcuts", [])):
+            style = button.get_style_context()
+            (style.add_class if number == index else style.remove_class)("selected")
+        cycle = sum(self.profile_states)
+        values = {
+            "dpi": [f"Profile {index + 1}", f"{dpi} DPI", f"{cycle} of 6"],
+            "buttons": [self.preview_button.capitalize(), self.current_buttons_state[self.preview_button].capitalize(), self.current_scrollwheel_state],
+            "lighting": [self.rgb_color_change_scheme,
+                         str(self.current_scheme_timer) if self.rgb_color_change_scheme in ("Fixed", "Cyclic") else "Not used",
+                         f"{sum(self.cyclic_colors.values())} selected"],
+            "firekey": ["Enabled" if self.fire_key_enabled else "Disabled", self.fire_key_trigger.capitalize(),
+                        self.fire_key_target.capitalize(), self.fire_key_mode],
+        }
+        summaries = {
+            "dpi": f"Profile {index + 1} · {dpi} DPI · {cycle} profiles in cycle",
+            "buttons": f"{self.preview_button.capitalize()} → {self.current_buttons_state[self.preview_button].capitalize()} · {self.current_scrollwheel_state} wheel",
+            "lighting": f"{self.rgb_color_change_scheme} effect · {sum(self.cyclic_colors.values())} colors selected",
+            "firekey": f"{'Enabled' if self.fire_key_enabled else 'Disabled'} · {self.fire_key_mode} · {self.fire_key_trigger.capitalize()} → {self.fire_key_target.capitalize()}",
+        }
+        for name, detail in self._details.items():
+            for label, value in zip(detail["values"], values[name]):
+                label.set_text(value)
+            detail["summary"].set_text(summaries[name])
+            detail["drawing"].queue_draw()
+
+    # --------------------------------------------------------- UI state / USB
+    def changed(self):
+        if self._loading:
+            return
+        self._unsaved = self._pending = True
+        self.footer_status.set_text("Unsaved changes")
+        self.update_profile_preview()
+
+    def show_feedback(self, message, error=False):
+        self.feedback_label.set_text(message)
+        style = self.feedback_box.get_style_context()
+        (style.add_class if error else style.remove_class)("error")
+        self.feedback_icon.set_from_icon_name(
+            "dialog-warning-symbolic" if error else "dialog-information-symbolic", Gtk.IconSize.BUTTON)
+        self.feedback.set_reveal_child(True)
+
+    def set_device_status(self, state):
+        self._device_state = state
+        connected = state == 1 and self.mouse is not None
+        label = "Mouse connected" if connected else (
+            "USB access needed" if state == -1 else "Mouse disconnected")
+        self.device_status.set_text(label)
+        style = self.status_box.get_style_context()
+        (style.add_class if connected else style.remove_class)("online")
+        image = "network-wired-symbolic" if connected else "network-wired-disconnected-symbolic"
+        self.device_status_icon.set_from_icon_name(image, Gtk.IconSize.MENU)
+        self.rail_status.set_from_icon_name(image, Gtk.IconSize.BUTTON)
+        self.rail_status.set_tooltip_text(label)
+        self.apply_button.set_sensitive(connected)
+        reason = ("Write these settings to the mouse · Ctrl+Enter" if connected else
+                  "USB permission is required. Install the included udev rule, then reconnect." if state == -1 else
+                  "Connect your Fantech X9 Thor to apply. You can still edit and save locally.")
+        self.apply_button.set_tooltip_text(reason)
+        self.status_box.set_tooltip_text(reason)
+
+    def probe_device(self):
+        try:
+            self.find_device()
+            return self.device_state()
+        except (OSError, driver_backend.usb.core.USBError):
+            self.mouse = None
+            return -2
+
+    def poll_device_status(self):
+        if self._destroyed:
+            return False
+        self.set_device_status(self.probe_device())
+        return True
+
+    def reconfigure_button_clicked(self, _button):
+        state = self.probe_device()
+        self.set_device_status(state)
+        if state == 1:
+            self.show_feedback("Mouse reconnected. Your edits are unchanged.")
+        elif state == -1:
+            self.show_feedback("USB access denied. Install 99-fantech-x9.rules, reload udev and reconnect the mouse.", error=True)
+        else:
+            self.show_feedback("Mouse not found. Reconnect the USB cable; you can still edit and save your config.")
+
+    def on_apply_button_clicked(self, _button):
+        state = self.probe_device()
+        self.set_device_status(state)
+        if state != 1 or self.mouse is None:
+            self.show_feedback("Cannot apply. Check the USB connection and permissions, then reconnect the mouse.", error=True)
+            return
+        self.apply_button.set_sensitive(False)
+        try:
+            self.conquer()
+            for index, dpi in enumerate(self.profile_dpi_configs, start=1):
+                self.send_payload(self.create_dpi_profile_config(dpi, index))
+            for index, color in enumerate(self.profile_color_container, start=1):
+                self.send_payload(self.create_color_profile_config(
+                    index, int(color.red * 255), int(color.green * 255), int(color.blue * 255)))
+            self.send_payload(self.create_rgb_lights_config(self.rgb_color_change_scheme, self.current_scheme_timer))
+            self.send_payload(self.create_scrollwheel_config(self.current_scrollwheel_state))
+            for source, target in self.current_buttons_state.items():
+                self.send_payload(self.create_button_config(source, target))
+        except (OSError, driver_backend.usb.core.USBError, ValueError, AttributeError) as exception:
+            self.show_feedback(f"Could not apply all settings: {exception}. Reconnect and try again.", error=True)
+        else:
+            self._pending = False
+            self.footer_status.set_text("Applied · config not saved" if self._unsaved else "Applied to mouse")
+            self.show_feedback("Settings applied to the mouse. " + (
+                "Save config to keep a local copy of your edits." if self._unsaved else "Your local config is unchanged."))
+        finally:
+            self.liberate()
+            self.set_device_status(self.probe_device())
+
+    # ------------------------------------------------------- Settings storage
+    def startup(self):
+        self._device_state = self.probe_device()
+        if Path(self.config_location).is_file():
+            try:
+                self.retrieve_configs()
+            except (OSError, configparser.Error) as exception:
+                self._startup_error = f"Could not read config: {exception}. Defaults are available; saving will replace the file."
+
+    def save_configs(self):
+        config = configparser.ConfigParser()
+        profiles = [f"profile_{i}" for i in range(1, 7)]
+        config["Active_Profile"] = {"Profile": str(self.current_active_profile)}
+        config["Profile_DPIs"] = dict(zip(profiles, map(str, self.profile_dpi_configs)))
+        config["Profile_States"] = dict(zip(profiles, map(str, self.profile_states)))
+        config["Profile_Colors"] = dict(zip(profiles, self.profile_color_configs))
+        config["Color_Scheme"] = {"type": self.rgb_color_change_scheme, "duration": str(self.current_scheme_timer)}
+        config["Cyclic_Colors"] = {key: str(value) for key, value in self.cyclic_colors.items()}
+        config["Scroll_Wheel"] = {"type": self.current_scrollwheel_state}
+        config["Button_Config"] = self.current_buttons_state
+        config["Appearance"] = {"theme": self.theme_mode}
+        with open(self.config_location, "w") as handle:
+            config.write(handle)
+
+    def retrieve_configs(self):
+        config = configparser.ConfigParser()
+        with open(self.config_location) as handle:
+            config.read_file(handle)
+
+        def integer(section, key, default, low, high):
+            try:
+                return max(low, min(high, config.getint(section, key, fallback=default)))
+            except ValueError:
+                return default
+
+        def choice(section, key, default, choices):
+            value = config.get(section, key, fallback=default)
+            return value if value in choices else default
+
+        self.current_active_profile = integer("Active_Profile", "profile", self.current_active_profile, 1, 6)
+        for index in range(6):
+            key = f"profile_{index + 1}"
+            self.profile_dpi_configs[index] = self.find_closest_dpi(integer(
+                "Profile_DPIs", key, self.profile_dpi_configs[index], 200, 4800))
+            self.profile_states[index] = integer("Profile_States", key, self.profile_states[index], 0, 1)
+            value = config.get("Profile_Colors", key, fallback=self.profile_color_configs[index])
+            parsed = Gdk.RGBA()
+            if parsed.parse(value):
+                self.profile_color_configs[index] = value
+        self.rgb_color_change_scheme = choice("Color_Scheme", "type", self.rgb_color_change_scheme, ("Fixed", "Cyclic", "Static", "Off"))
+        self.current_scheme_timer = integer("Color_Scheme", "duration", self.current_scheme_timer, 1, 6)
+        for name in self.cyclic_colors:
+            self.cyclic_colors[name] = integer("Cyclic_Colors", name.lower(), self.cyclic_colors[name], 0, 1)
+        self.current_scrollwheel_state = choice("Scroll_Wheel", "type", self.current_scrollwheel_state, ("Scroll", "Volume"))
+        for name, default in self.current_buttons_state.items():
+            self.current_buttons_state[name] = choice("Button_Config", name, default, fire_key.BUTTONS)
+        self.theme_mode = choice("Appearance", "theme", self.theme_mode, ("System", "Light", "Dark"))
+
+    def on_save_button_clicked(self, _button):
+        try:
+            self.save_configs()
+        except PermissionError:
+            self.show_feedback(
+                f"Could not save config to {self.config_location}. "
+                "Check write permissions for the file and folder, then retry Save config. Your edits are unchanged.",
+                error=True)
+            return
+        except (OSError, configparser.Error) as exception:
+            self.show_feedback(f"Could not save config: {exception}", error=True)
+            return
+        self._unsaved = False
+        self.footer_status.set_text("Saved locally" + (" · not applied" if self._pending else ""))
+        self.show_feedback(f"Config saved to {self.config_location}. Saving does not write to the mouse.")
+
+    # ---------------------------------------------------------- Hardware draft
+    def on_active_profile_toggled(self, button, profile):
+        if button.get_active():
+            self.current_active_profile = profile + 1
+            self.changed()
+
+    def on_state_switched(self, switch, _param, profile):
+        self.profile_states[profile] = int(switch.get_active())
+        self.changed()
+
+    def on_state_toggled(self, button, profile):
+        self.profile_states[profile] = int(button.get_active())
+        self.changed()
+
+    def dpi_to_index(self, dpi):
+        return self.supported_dpis.index(self.find_closest_dpi(dpi))
+
+    def on_dpi_format(self, _scale, value):
+        return str(self.supported_dpis[max(0, min(len(self.supported_dpis) - 1, int(round(value))))])
+
+    def on_dpi_changed(self, scale, profile):
+        index = max(0, min(len(self.supported_dpis) - 1, int(round(scale.get_value()))))
+        self.profile_dpi_configs[profile] = self.supported_dpis[index]
+        self.dpi_badges[profile].set_text(f"{self.supported_dpis[index]} DPI")
+        scale.set_tooltip_text(f"{self.supported_dpis[index]} DPI · drag, scroll or use arrow keys")
+        self.changed()
+
+    def on_dpi_scrolled(self, scale, event, profile):
+        step = 0
+        if event.direction == Gdk.ScrollDirection.UP:
+            step = 1
+        elif event.direction == Gdk.ScrollDirection.DOWN:
+            step = -1
+        elif event.direction == Gdk.ScrollDirection.SMOOTH:
+            ok, _dx, dy = event.get_scroll_deltas()
+            if ok:
+                self.dpi_scroll_acc[profile] -= dy
+                if abs(self.dpi_scroll_acc[profile]) >= 1:
+                    step = 1 if self.dpi_scroll_acc[profile] > 0 else -1
+                    self.dpi_scroll_acc[profile] = 0
+        if step:
+            value = max(0, min(len(self.supported_dpis) - 1, round(scale.get_value()) + step))
+            scale.set_value(value)
+        return True
+
+    def on_color_changed(self, color, profile):
+        self.profile_color_container[profile] = color.get_rgba()
+        self.profile_color_configs[profile] = color.get_rgba().to_string()
+        self.changed()
+
+    def set_default_colors(self):
+        for index, color in enumerate(self.profile_color_configs):
+            self.profile_color_container[index].parse(color)
+
+    def on_button_state_changed(self, combo, button_name):
+        value = combo.get_active_id()
+        if value in fire_key.BUTTONS:
+            self.current_buttons_state[button_name] = value
+            self.preview_button = button_name
+            self.changed()
+
+    def on_scrollwheel_state_changed(self, combo):
+        value = combo.get_active_id()
+        if value in self.scrollwheel_states:
+            self.current_scrollwheel_state = value
+            self.changed()
+
+    def _refresh_lighting_sensitivity(self):
+        animated = self.rgb_color_change_scheme in ("Fixed", "Cyclic")
+        self._control_rows[self.scheme_timer_combo].set_sensitive(animated)
+        self.cyclic_section.set_sensitive(animated)
+
+    def on_scheme_changed(self, combo):
+        value = combo.get_active_id()
+        if value in self.schemes:
+            self.rgb_color_change_scheme = value
+            self._refresh_lighting_sensitivity()
+            self.changed()
+
+    def on_current_scheme_timer_changed(self, combo):
+        value = combo.get_active_id()
+        if value:
+            self.current_scheme_timer = int(value)
+            self.changed()
+
+    def on_cyclic_color_changed(self, button):
+        self.cyclic_colors[button.get_label()] = int(button.get_active())
+        self.changed()
+
+    # ------------------------------------------------------------- Appearance
+    def on_theme_changed(self, combo):
+        value = combo.get_active_id()
+        if value in self.theme_modes:
+            self.theme_mode = value
+            self._unsaved = True
+            self.footer_status.set_text("Appearance changed · save to keep")
+            self.request_theme()
+
+    def request_theme(self, wallpaper=None):
+        self._theme_request += 1
+        generation, mode = self._theme_request, self.theme_mode
+
+        def resolve():
+            palette = _THEME_CONTROLLER.resolve(mode, wallpaper=wallpaper)
+            GLib.idle_add(self.finish_theme, generation, mode, palette)
+
+        threading.Thread(target=resolve, daemon=True, name="wallpaper-theme").start()
+
+    def finish_theme(self, generation, mode, palette):
+        if self._destroyed or generation != self._theme_request:
+            return False
+        self.palette = apply_custom_theme(mode, palette=palette)
+        self.update_profile_preview()
+        return False
+
+    # --------------------------------------------------------------- Fire Key
+    def _refresh_firekey_sensitivity(self):
+        double = self.fire_key_mode == "Double Click"
+        for widget in (self.fire_mode_combo, self.fire_trigger_combo, self.fire_target_combo):
+            self._control_rows[widget].set_sensitive(self.fire_key_enabled)
+        self._control_rows[self.fire_cps_spin].set_sensitive(self.fire_key_enabled and not double)
+        self._control_rows[self.fire_delay_spin].set_sensitive(self.fire_key_enabled and double)
+
+    def on_fire_key_switch_toggled(self, switch, _param):
         self.fire_key_enabled = switch.get_active()
+        self._refresh_firekey_sensitivity()
         self.apply_fire_key()
 
     def on_fire_mode_changed(self, combo):
-        self.fire_key_mode = combo.get_active_text()
+        self.fire_key_mode = combo.get_active_id()
+        self._refresh_firekey_sensitivity()
         self.apply_fire_key()
 
     def on_fire_trigger_changed(self, combo):
-        self.fire_key_trigger = combo.get_active_text()
+        self.fire_key_trigger = combo.get_active_id()
         self.apply_fire_key()
 
     def on_fire_target_changed(self, combo):
-        self.fire_key_target = combo.get_active_text()
+        self.fire_key_target = combo.get_active_id()
         self.apply_fire_key()
 
     def on_fire_cps_changed(self, spin):
@@ -1035,192 +981,80 @@ class driver_frontend(Gtk.Window, driver_api):
         self.fire_key_delay = spin.get_value_as_int()
         self.apply_fire_key()
 
-    def on_quit_signal(self):
-        Gtk.main_quit()
-        return False
-
     def apply_fire_key(self):
-        fire_key.save_settings({"enabled": self.fire_key_enabled,
-                                "mode": self.fire_key_mode,
-                                "trigger": self.fire_key_trigger,
-                                "target": self.fire_key_target,
-                                "cps": self.fire_key_cps,
-                                "double_delay_ms": self.fire_key_delay})
-        if not self.fire_key_enabled:
-            fire_key.stop_daemon()
+        if self._loading:
             return
-        if fire_key.daemon_pid() is None:
-            fire_key.clear_status()
-            try:
-                fire_key.start_daemon()
-            except OSError as exception:
-                self.show_fire_key_error(str(exception))
+        self.update_profile_preview()
+        try:
+            fire_key.save_settings({"enabled": self.fire_key_enabled, "mode": self.fire_key_mode,
+                                    "trigger": self.fire_key_trigger, "target": self.fire_key_target,
+                                    "cps": self.fire_key_cps, "double_delay_ms": self.fire_key_delay})
+            if not self.fire_key_enabled:
+                fire_key.stop_daemon()
                 return
-            GLib.timeout_add(1500, self.check_fire_key_status)
+            if fire_key.daemon_pid() is None:
+                fire_key.clear_status()
+                fire_key.start_daemon()
+                self._sources.append(GLib.timeout_add(1500, self.check_fire_key_status))
+        except OSError as exception:
+            self.show_fire_key_error(str(exception))
 
     def check_fire_key_status(self):
-        if not self.fire_key_enabled:
+        if self._destroyed or not self.fire_key_enabled:
             return False
         status = fire_key.read_status()
         if status.startswith("error"):
-            self.show_fire_key_error(status[len("error:"):].strip())
+            self.show_fire_key_error(status.removeprefix("error:").strip())
         elif fire_key.daemon_pid() is None:
-            self.show_fire_key_error("Daemon langsung berhenti. Cek log: " + fire_key.LOG_FILE)
+            self.show_fire_key_error("Service stopped. Check " + fire_key.LOG_FILE)
         return False
 
     def show_fire_key_error(self, message):
-        alert = Gtk.MessageDialog(transient_for=self, message_type=Gtk.MessageType.ERROR,
-                                  buttons=Gtk.ButtonsType.CLOSE, text="Fire Key gagal dijalankan")
-        alert.format_secondary_text(message)
-        alert.run()
-        alert.destroy()
-        if hasattr(self, 'fire_key_switch'):
+        if self.fire_key_switch.get_active():
             self.fire_key_switch.set_active(False)
+        self.show_feedback("Fire Key could not start: " + message, error=True)
 
-    def reconfigure_button_clicked(self, button):
-        self.startup()
+    # ------------------------------------------------------------ Native keys
+    def on_key_pressed(self, _window, event):
+        if not event.state & Gdk.ModifierType.CONTROL_MASK:
+            return False
+        if event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
+            self.on_save_button_clicked(None)
+            return True
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self.on_apply_button_clicked(None)
+            return True
+        if event.keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_Page_Down, Gdk.KEY_Page_Up):
+            names = [page[0] for page in PAGES]
+            reverse = event.keyval in (Gdk.KEY_ISO_Left_Tab, Gdk.KEY_Page_Up) or bool(event.state & Gdk.ModifierType.SHIFT_MASK)
+            index = names.index(self.stack.get_visible_child_name())
+            self.set_active_navigation(names[(index + (-1 if reverse else 1)) % len(names)])
+            return True
+        return False
 
-    def on_state_toggled(self, button, profile):
-        state = button.get_active()
-        self.profile_states[profile] = 1 if state else 0
+    def on_quit_signal(self):
+        self.destroy()
+        Gtk.main_quit()
+        return False
 
-    def on_active_profile_toggled(self, button, profile):
-        if button.get_active():
-            self.current_active_profile = profile + 1
-            for idx, card in enumerate(self.profile_cards):
-                if idx == profile:
-                    card.get_style_context().add_class("active-profile")
-                else:
-                    card.get_style_context().remove_class("active-profile")
-
-    def on_current_scheme_timer_changed(self, combo):
-        timer = combo.get_active()
-        if timer >= 0:
-            self.current_scheme_timer = timer + 1
-
-    def on_scrollwheel_state_changed(self, combo):
-        tree_iter = combo.get_active_iter()
-        if tree_iter:
-            model = combo.get_model()
-            self.current_scrollwheel_state = model[tree_iter][0]
-
-    def on_button_state_changed(self, combo, button_name):
-        tree_iter = combo.get_active_iter()
-        if tree_iter:
-            model = combo.get_model()
-            self.current_buttons_state[button_name] = model[tree_iter][0]
-
-    def on_left_button_state_changed(self, combo):
-        self.on_button_state_changed(combo, "left")
-
-    def on_right_button_state_changed(self, combo):
-        self.on_button_state_changed(combo, "right")
-
-    def on_middle_button_state_changed(self, combo):
-        self.on_button_state_changed(combo, "middle")
-
-    def on_forward_button_state_changed(self, combo):
-        self.on_button_state_changed(combo, "forward")
-
-    def on_backward_button_state_changed(self, combo):
-        self.on_button_state_changed(combo, "backward")
-
-    def on_apply_button_clicked(self, button):
-        self.conquer()
-
-        profile = 1
-        for dpi in self.profile_dpi_configs:
-            config = self.create_dpi_profile_config(dpi, profile)
-            self.send_payload(config)
-            profile += 1
-        profile = 1
-        for color in self.profile_color_container:
-            red = int(color.red * 255)
-            green = int(color.green * 255)
-            blue = int(color.blue * 255)
-            config = self.create_color_profile_config(profile, red, green, blue)
-            self.send_payload(config)
-            profile += 1
-        config = self.create_rgb_lights_config(self.rgb_color_change_scheme, self.current_scheme_timer)
-        self.send_payload(config)
-
-        config = self.create_scrollwheel_config(self.current_scrollwheel_state)
-        self.send_payload(config)
-
-        for btn in self.current_buttons_state.keys():
-            config = self.create_button_config(btn, self.current_buttons_state[btn])
-            self.send_payload(config)
-
-        self.liberate()
-
-    def dpi_to_index(self, dpi):
-        return self.supported_dpis.index(self.find_closest_dpi(dpi))
-
-    def on_dpi_format(self, scale, value):
-        index = max(0, min(len(self.supported_dpis) - 1, int(round(value))))
-        return str(self.supported_dpis[index])
-
-    def on_dpi_scrolled(self, scale, event, profile):
-        step = 0
-        if event.direction == Gdk.ScrollDirection.UP:
-            step = 1
-        elif event.direction == Gdk.ScrollDirection.DOWN:
-            step = -1
-        elif event.direction == Gdk.ScrollDirection.SMOOTH:
-            ok, dx, dy = event.get_scroll_deltas()
-            if ok:
-                self.dpi_scroll_acc[profile] += -dy
-                if abs(self.dpi_scroll_acc[profile]) >= 1:
-                    step = 1 if self.dpi_scroll_acc[profile] > 0 else -1
-                    self.dpi_scroll_acc[profile] = 0.0
-        if step:
-            index = int(round(scale.get_value())) + step
-            index = max(0, min(len(self.supported_dpis) - 1, index))
-            scale.set_value(index)
-        return True
-
-    def on_dpi_changed(self, scale, profile):
-        index = max(0, min(len(self.supported_dpis) - 1, int(round(scale.get_value()))))
-        dpi_val = self.supported_dpis[index]
-        self.profile_dpi_configs[profile] = dpi_val
-        if hasattr(self, 'dpi_badges') and profile < len(self.dpi_badges):
-            self.dpi_badges[profile].set_label(f"{dpi_val} DPI")
-
-    def on_color_changed(self, color, profile):
-        self.profile_color_container[profile] = color.get_rgba()
-        self.profile_color_configs[profile] = color.get_rgba().to_string()
-
-    def on_cyclic_color_changed(self, button):
-        label = button.get_label()
-        state = button.get_active()
-        if label:
-            self.cyclic_colors[label] = 1 if state else 0
-
-    def on_save_button_clicked(self, button):
-        self.save_configs()
-
-    def set_default_colors(self):
-        for i in range(6):
-            self.profile_color_container[i].parse(self.profile_color_configs[i])
-
-    def on_scheme_changed(self, combo):
-        tree_iter = combo.get_active_iter()
-        if not tree_iter:
-            return
-        model = combo.get_model()
-        self.rgb_color_change_scheme = model[tree_iter][0]
-
-        time_not_req = ["Static", "Off"]
-        if self.rgb_color_change_scheme in time_not_req:
-            self.scheme_timer_combo.set_sensitive(False)
-        else:
-            self.scheme_timer_combo.set_sensitive(True)
-            self.scheme_timer_combo.set_model(self.color_scheme_timers)
-            self.scheme_timer_combo.set_active(self.scheme_timers.index(self.current_scheme_timer))
+    def on_destroy(self, *_args):
+        self._destroyed = True
+        self._wallpaper_watcher.close()
+        if self._wallpaper_monitor:
+            self._wallpaper_monitor.cancel()
+        for source in self._sources:
+            if GLib.MainContext.default().find_source_by_id(source):
+                GLib.source_remove(source)
+        for source in [self._responsive_source] + [layout["source"] for layout in self._page_layouts]:
+            if source is not None and GLib.MainContext.default().find_source_by_id(source):
+                GLib.source_remove(source)
 
 
 if __name__ == "__main__":
-    ui = driver_frontend()
-    ui.show_all()
+    parser = argparse.ArgumentParser(description="Fantech X9 Thor mouse settings")
+    parser.add_argument("--config", type=Path, help="Path to the shared driver.conf")
+    args = parser.parse_args()
+    ui = driver_frontend(config_path=args.config)
     ui.connect("destroy", Gtk.main_quit)
+    ui.show_all()
     Gtk.main()

@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T00:04:28Z",
+  "title": "Design System: Fantech X9 Thor",
+  "extensions": {
+    "platform": {
+      "mode": "Operate",
+      "toolkit": "GTK3 / Python / Cairo / Pango",
+      "surface": "Native Linux desktop only; no mobile or web application.",
+      "sources": ["driver_frontend.py", "mouse_preview.py", "ui_theme.py", "ui_theme/css/controls.css", "ui_theme/css/layout.css"],
+      "previewNotice": "The standalone HTML/CSS snippets are documentation-only equivalents, not production widgets or a shipped web surface. Literal colors show the dark fallback, not permanent end-4 brand colors. GTK captures in .impeccable/review are the native rendering evidence.",
+      "assets": "No shipping raster assets. Cairo/Pango draw the mouse; GTK supplies symbolic icons. Review PNGs are development-only. Inline SVG below represents the existing Cairo paths for documentation."
+    },
+    "theme": {
+      "frontmatterColorSet": "Concrete DEFAULT_PALETTE dark fallback declarations from ui_theme.py; document color-token hyphens map to Python underscores.",
+      "generatedPalettePath": "$XDG_STATE_HOME/quickshell/user/generated/colors.json",
+      "desktopConfigPath": "$XDG_CONFIG_HOME/illogical-impulse/config.json",
+      "modes": ["System", "Light", "Dark"],
+      "resolution": "Prefer the shell's matching flat palette. For absent colors, an opposite variant or stale wallpaper, try read-only matugen extraction. Resolve each Material role, then its alternate, then the variant's hardcoded fallback. System variant uses palette mode/is_dark_mode, flat-background luminance, desktop preference, then dark.",
+      "extractor": "matugen --mode <variant> --json hex --dry-run --prefer saturation --source-color-index 0 image <wallpaper>",
+      "lightFallbackResolved": {
+        "bg": "#fcf8ff",
+        "bg-alt": "#f6f2fa",
+        "surface": "#f0ecf4",
+        "surface-high": "#eae7ef",
+        "subtle": "#e5e1e9",
+        "border": "#c8c5d0",
+        "border-strong": "#797680",
+        "text": "#1c1b20",
+        "text-sub": "#47464f",
+        "hover": "#e5e1e9",
+        "active": "#d8d5df",
+        "sel": "#e4dff9",
+        "sel-text": "#474459",
+        "accent": "#5c5891",
+        "accent-hover": "#5c5891",
+        "on-accent": "#ffffff",
+        "secondary": "#5f5b71",
+        "tertiary": "#7b5266",
+        "error": "#ba1a1a",
+        "error-container": "#ffdad6",
+        "on-error": "#410002"
+      },
+      "lightHoverPolicy": "ThemeController.resolve always replaces the declared LIGHT_PALETTE accent_hover with the resolved accent, including with a generated palette.",
+      "outlinePolicy": "Blend border_strong toward text in 5% steps until contrast against surface_high is at least 3:1.",
+      "updates": {"debounceMs": 300, "retryMs": 1000, "pollMs": 2000, "worker": "Wallpaper extraction is off the GTK thread; generation checks discard stale completions."},
+      "fontDefaults": {"main": "Google Sans Flex", "title": "Google Sans Flex", "numbers": "Google Sans Flex"},
+      "fontOverrides": "appearance.fonts.main/title/numbers in illogical-impulse/config.json, with legacy root fonts accepted; native Pango fallback; no bundled fonts.",
+      "hardwareLedPolicy": "Profile colors are configuration data, not theme primitives. Schematic LED opacity is 0.85. Off uses border; Fixed/Cyclic shows the first enabled named effect color or border; other pages use the active profile color."
+    },
+    "tonalRampPolicy": "Documentation-only OKLCH synthesis from each dark fallback's hue/chroma, at 15/25/35/45/55/70/85/95% lightness with reduced chroma at the ends. These ramps are panel swatches, not runtime tokens, new UI colors or end-4 palette guarantees.",
+    "colorMeta": {
+      "bg": {"role": "neutral", "displayName": "Fallback dark window", "canonical": "#131318", "tonalRamp": ["oklch(15% 0.0025 285.4)", "oklch(25% 0.0060 285.4)", "oklch(35% 0.0091 285.4)", "oklch(45% 0.0101 285.4)", "oklch(55% 0.0101 285.4)", "oklch(70% 0.0091 285.4)", "oklch(85% 0.0060 285.4)", "oklch(95% 0.0025 285.4)"]},
+      "bg-alt": {"role": "neutral", "displayName": "Fallback dark content shell", "canonical": "#1c1b20", "tonalRamp": ["oklch(15% 0.0024 294.8)", "oklch(25% 0.0058 294.8)", "oklch(35% 0.0087 294.8)", "oklch(45% 0.0097 294.8)", "oklch(55% 0.0097 294.8)", "oklch(70% 0.0087 294.8)", "oklch(85% 0.0058 294.8)", "oklch(95% 0.0024 294.8)"]},
+      "surface": {"role": "neutral", "displayName": "Fallback dark grouped surface", "canonical": "#201f25", "tonalRamp": ["oklch(15% 0.0028 293.2)", "oklch(25% 0.0068 293.2)", "oklch(35% 0.0102 293.2)", "oklch(45% 0.0114 293.2)", "oklch(55% 0.0114 293.2)", "oklch(70% 0.0102 293.2)", "oklch(85% 0.0068 293.2)", "oklch(95% 0.0028 293.2)"]},
+      "surface-high": {"role": "neutral", "displayName": "Fallback dark control surface", "canonical": "#2a292f", "tonalRamp": ["oklch(15% 0.0027 293.3)", "oklch(25% 0.0066 293.3)", "oklch(35% 0.0098 293.3)", "oklch(45% 0.0109 293.3)", "oklch(55% 0.0109 293.3)", "oklch(70% 0.0098 293.3)", "oklch(85% 0.0066 293.3)", "oklch(95% 0.0027 293.3)"]},
+      "subtle": {"role": "neutral", "displayName": "Fallback dark trough", "canonical": "#35343a", "tonalRamp": ["oklch(15% 0.0026 293.5)", "oklch(25% 0.0063 293.5)", "oklch(35% 0.0095 293.5)", "oklch(45% 0.0105 293.5)", "oklch(55% 0.0105 293.5)", "oklch(70% 0.0095 293.5)", "oklch(85% 0.0063 293.5)", "oklch(95% 0.0026 293.5)"]},
+      "border": {"role": "neutral", "displayName": "Fallback dark quiet outline", "canonical": "#47464f", "tonalRamp": ["oklch(15% 0.0038 290.8)", "oklch(25% 0.0090 290.8)", "oklch(35% 0.0135 290.8)", "oklch(45% 0.0150 290.8)", "oklch(55% 0.0150 290.8)", "oklch(70% 0.0135 290.8)", "oklch(85% 0.0090 290.8)", "oklch(95% 0.0038 290.8)"]},
+      "border-strong": {"role": "neutral", "displayName": "Fallback dark control outline", "canonical": "#928f99", "tonalRamp": ["oklch(15% 0.0038 299.7)", "oklch(25% 0.0090 299.7)", "oklch(35% 0.0135 299.7)", "oklch(45% 0.0150 299.7)", "oklch(55% 0.0150 299.7)", "oklch(70% 0.0135 299.7)", "oklch(85% 0.0090 299.7)", "oklch(95% 0.0038 299.7)"]},
+      "text": {"role": "neutral", "displayName": "Fallback dark main text", "canonical": "#e5e1e9", "tonalRamp": ["oklch(15% 0.0029 308.3)", "oklch(25% 0.0069 308.3)", "oklch(35% 0.0104 308.3)", "oklch(45% 0.0115 308.3)", "oklch(55% 0.0115 308.3)", "oklch(70% 0.0104 308.3)", "oklch(85% 0.0069 308.3)", "oklch(95% 0.0029 308.3)"]},
+      "text-sub": {"role": "neutral", "displayName": "Fallback dark supporting text", "canonical": "#c8c5d0", "tonalRamp": ["oklch(15% 0.0039 298.5)", "oklch(25% 0.0093 298.5)", "oklch(35% 0.0140 298.5)", "oklch(45% 0.0155 298.5)", "oklch(55% 0.0155 298.5)", "oklch(70% 0.0140 298.5)", "oklch(85% 0.0093 298.5)", "oklch(95% 0.0039 298.5)"]},
+      "hover": {"role": "neutral", "displayName": "Fallback dark generic hover", "canonical": "#35343a", "tonalRamp": ["oklch(15% 0.0026 293.5)", "oklch(25% 0.0063 293.5)", "oklch(35% 0.0095 293.5)", "oklch(45% 0.0105 293.5)", "oklch(55% 0.0105 293.5)", "oklch(70% 0.0095 293.5)", "oklch(85% 0.0063 293.5)", "oklch(95% 0.0026 293.5)"]},
+      "active": {"role": "neutral", "displayName": "Fallback dark generic press", "canonical": "#47464f", "tonalRamp": ["oklch(15% 0.0038 290.8)", "oklch(25% 0.0090 290.8)", "oklch(35% 0.0135 290.8)", "oklch(45% 0.0150 290.8)", "oklch(55% 0.0150 290.8)", "oklch(70% 0.0135 290.8)", "oklch(85% 0.0090 290.8)", "oklch(95% 0.0038 290.8)"]},
+      "sel": {"role": "secondary", "displayName": "Fallback dark selected container", "canonical": "#474459", "tonalRamp": ["oklch(15% 0.0088 291.3)", "oklch(25% 0.0211 291.3)", "oklch(35% 0.0317 291.3)", "oklch(45% 0.0352 291.3)", "oklch(55% 0.0352 291.3)", "oklch(70% 0.0317 291.3)", "oklch(85% 0.0211 291.3)", "oklch(95% 0.0088 291.3)"]},
+      "sel-text": {"role": "secondary", "displayName": "Fallback dark selected text", "canonical": "#e4dff9", "tonalRamp": ["oklch(15% 0.0089 294.5)", "oklch(25% 0.0213 294.5)", "oklch(35% 0.0319 294.5)", "oklch(45% 0.0355 294.5)", "oklch(55% 0.0355 294.5)", "oklch(70% 0.0319 294.5)", "oklch(85% 0.0213 294.5)", "oklch(95% 0.0089 294.5)"]},
+      "accent": {"role": "primary", "displayName": "Fallback dark desktop primary", "canonical": "#c6c0ff", "tonalRamp": ["oklch(15% 0.0219 288.7)", "oklch(25% 0.0526 288.7)", "oklch(35% 0.0789 288.7)", "oklch(45% 0.0877 288.7)", "oklch(55% 0.0877 288.7)", "oklch(70% 0.0789 288.7)", "oklch(85% 0.0526 288.7)", "oklch(95% 0.0219 288.7)"]},
+      "accent-hover": {"role": "primary", "displayName": "Fallback dark primary hover", "canonical": "#e4dfff", "tonalRamp": ["oklch(15% 0.0109 292.7)", "oklch(25% 0.0261 292.7)", "oklch(35% 0.0392 292.7)", "oklch(45% 0.0435 292.7)", "oklch(55% 0.0435 292.7)", "oklch(70% 0.0392 292.7)", "oklch(85% 0.0261 292.7)", "oklch(95% 0.0109 292.7)"]},
+      "on-accent": {"role": "primary", "displayName": "Fallback dark on-primary text", "canonical": "#2e295f", "tonalRamp": ["oklch(15% 0.0232 284.0)", "oklch(25% 0.0557 284.0)", "oklch(35% 0.0835 284.0)", "oklch(45% 0.0928 284.0)", "oklch(55% 0.0928 284.0)", "oklch(70% 0.0835 284.0)", "oklch(85% 0.0557 284.0)", "oklch(95% 0.0232 284.0)"]},
+      "secondary": {"role": "secondary", "displayName": "Fallback dark supporting accent", "canonical": "#c8c3dc", "tonalRamp": ["oklch(15% 0.0087 294.8)", "oklch(25% 0.0210 294.8)", "oklch(35% 0.0315 294.8)", "oklch(45% 0.0350 294.8)", "oklch(55% 0.0350 294.8)", "oklch(70% 0.0315 294.8)", "oklch(85% 0.0210 294.8)", "oklch(95% 0.0087 294.8)"]},
+      "tertiary": {"role": "tertiary", "displayName": "Fallback dark resolved tertiary", "canonical": "#ebb8cf", "tonalRamp": ["oklch(15% 0.0164 349.8)", "oklch(25% 0.0394 349.8)", "oklch(35% 0.0591 349.8)", "oklch(45% 0.0657 349.8)", "oklch(55% 0.0657 349.8)", "oklch(70% 0.0591 349.8)", "oklch(85% 0.0394 349.8)", "oklch(95% 0.0164 349.8)"]},
+      "error": {"role": "error", "displayName": "Fallback dark resolved error", "canonical": "#ffb4ab", "tonalRamp": ["oklch(15% 0.0223 26.8)", "oklch(25% 0.0535 26.8)", "oklch(35% 0.0802 26.8)", "oklch(45% 0.0891 26.8)", "oklch(55% 0.0891 26.8)", "oklch(70% 0.0802 26.8)", "oklch(85% 0.0535 26.8)", "oklch(95% 0.0223 26.8)"]},
+      "error-container": {"role": "error", "displayName": "Fallback dark error container", "canonical": "#93000a", "tonalRamp": ["oklch(15% 0.0425 27.4)", "oklch(25% 0.1021 27.4)", "oklch(35% 0.1531 27.4)", "oklch(45% 0.1702 27.4)", "oklch(55% 0.1702 27.4)", "oklch(70% 0.1531 27.4)", "oklch(85% 0.1021 27.4)", "oklch(95% 0.0425 27.4)"]},
+      "on-error": {"role": "error", "displayName": "Fallback dark on-error-container text", "canonical": "#ffdad6", "tonalRamp": ["oklch(15% 0.0104 25.2)", "oklch(25% 0.0251 25.2)", "oklch(35% 0.0376 25.2)", "oklch(45% 0.0418 25.2)", "oklch(55% 0.0418 25.2)", "oklch(70% 0.0376 25.2)", "oklch(85% 0.0251 25.2)", "oklch(95% 0.0104 25.2)"]}
+    },
+    "typographyMeta": {
+      "body": {"displayName": "Native body", "purpose": "Inherited window/dialog text using configured main font; no authored line-height or tracking."},
+      "headline": {"displayName": "Page heading", "purpose": "Current settings category; uses configured title font."},
+      "brand-title": {"displayName": "Drawer identity", "purpose": "X9 Thor brand label; uses configured title font."},
+      "section-title": {"displayName": "Section and detail heading", "purpose": "Setting groups and supporting detail titles; configured main font."},
+      "window-title": {"displayName": "Native window title", "purpose": "Headerbar title uses title font; matching drawer-summary size/weight uses main font and tabular numbers."},
+      "label": {"displayName": "Setting and button label", "purpose": "Setting names and ordinary buttons; configured main font."},
+      "primary-label": {"displayName": "Emphasized action label", "purpose": "Apply and selected navigation; configured main font."},
+      "supporting": {"displayName": "Supporting copy", "purpose": "Descriptions, hints, keys, captions, feedback and footer status."},
+      "detail-value": {"displayName": "Detail fact", "purpose": "Right-aligned preview values with tabular figures; configured main font."},
+      "dpi-number": {"displayName": "DPI number", "purpose": "Read-only DPI badges; configured numbers font and tabular figures."},
+      "caption": {"displayName": "Small native caption", "purpose": "Headerbar subtitle and USB identifier; no invented label-mono role."}
+    },
+    "shadows": [
+      {"name": "flat-chrome", "value": "none", "purpose": "Authored headerbar/button/scale/spin/check/radio shadows; no added shadow on rows or panels."},
+      {"name": "native-popup", "value": "0 8px 24px rgba(0, 0, 0, 0.16)", "purpose": "Menus, popup windows and popovers only."}
+    ],
+    "focus": {
+      "width": "2px",
+      "style": "solid",
+      "colorToken": "accent",
+      "offset": "2px",
+      "gtkOutlineRadius": "12px",
+      "nativeSelector": ":focus",
+      "previewSelector": ":focus-visible",
+      "controls": ["button", "combobox", "entry", "spinbutton", "scale", "switch", "checkbutton", "radiobutton"]
+    },
+    "motion": [
+      {"name": "page-crossfade", "value": "150ms", "purpose": "Native Gtk.Stack CROSSFADE between settings categories; governed by gtk-enable-animations."},
+      {"name": "feedback-slide-down", "value": "150ms", "purpose": "Native Gtk.Revealer SLIDE_DOWN for feedback; governed by gtk-enable-animations."}
+    ],
+    "breakpoints": [
+      {"name": "compact-details", "value": "1200px", "condition": "allocated workspace width < 1200", "purpose": "Move compact summary above controls; hide schematic, full values, notes and shortcuts."},
+      {"name": "icon-rail", "value": "900px", "condition": "allocated workspace width < 900", "purpose": "Replace 248px labeled drawer with 64px icon rail, preserving tooltips/accessibility."}
+    ],
+    "layout": {
+      "defaultWindow": {"width": "1280px", "height": "820px"},
+      "minimumWindow": {"width": "820px", "height": "620px"},
+      "drawerWidth": "248px",
+      "railWidth": "64px",
+      "workspacePadding": "4px 12px 12px",
+      "workspaceGap": "12px",
+      "pageHeaderPadding": "24px 24px 18px",
+      "pageHorizontalMargin": "24px",
+      "paneSeparator": "16px",
+      "wideDetailTarget": "min(420, max(330, int(available * 0.34))) pixels; available is pane width after margins",
+      "compactDividerPosition": "94px",
+      "compactDetailBottomMargin": "14px",
+      "footerPadding": "18px 24px",
+      "footerGap": "10px",
+      "footerBehavior": "Outside the scrolling stack on every page; Save is local, Apply is explicit USB, Fire Key changes are immediate.",
+      "rowControlMinimumWidth": "160px",
+      "schematicMinimumRequest": {"width": "180px", "height": "250px"},
+      "schematicCoordinates": {"width": 300, "height": 290},
+      "observedGeometry": {"source": ".impeccable/review/geometry.json", "detailAt1600": "420px", "detailAt1366": "351px", "compactSummary": "94px", "footer": "80px", "actionHeight": "44px", "note": "Observed native allocations at captured font settings, not additional fixed-size tokens."}
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Apply Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Explicit USB Apply; not local saving. Dark fallback shown. No separate pressed-color override is authored for this variant.",
+      "html": "<div class='ds-button-sample'><button class='ds-primary' type='button'>Apply to mouse</button></div>",
+      "css": ".ds-button-sample { background: #1c1b20; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-primary { appearance: none; box-sizing: content-box; min-height: 22px; padding: 10px 22px; border: 1px solid transparent; border-radius: 999px; background: #c6c0ff; color: #2e295f; font: inherit; font-weight: 600; box-shadow: none; } .ds-primary:active { background: #c6c0ff; } .ds-primary:hover { background: #e4dfff; } .ds-primary:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-primary:disabled { color: #c8c5d0; opacity: 0.45; }"
+    },
+    {
+      "name": "Secondary Save Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined local Save, separate from USB Apply. Native footer alignment makes its captured height match Apply; it has no standalone fixed height.",
+      "html": "<div class='ds-save-sample'><button class='ds-secondary' type='button'>Save config</button></div>",
+      "css": ".ds-save-sample { background: #1c1b20; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-secondary { appearance: none; box-sizing: content-box; min-height: 22px; padding: 9px 18px; border: 1px solid #928f99; border-radius: 999px; background: transparent; color: #e5e1e9; font: inherit; font-weight: 500; box-shadow: none; } .ds-secondary:active { background: transparent; } .ds-secondary:hover { background: #2a292f; } .ds-secondary:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-secondary:disabled { color: #c8c5d0; opacity: 0.45; }"
+    },
+    {
+      "name": "Appearance Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Headerbar appearance affordance, opening a native System/Light/Dark popover. SVG stands in for the existing GTK symbolic moon icon.",
+      "html": "<div class='ds-icon-sample'><button class='ds-icon-button' type='button' aria-label='Appearance' title='Appearance · follows your desktop wallpaper'><svg class='ds-moon' width='20' height='20' viewBox='0 0 24 24' aria-hidden='true'><path d='M20.5 14.5A8.8 8.8 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/></svg></button></div>",
+      "css": ".ds-icon-sample { background: #131318; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-icon-button { appearance: none; box-sizing: content-box; min-width: 24px; min-height: 24px; padding: 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; } .ds-icon-button:active { background: transparent; } .ds-icon-button:hover { background: #2a292f; } .ds-icon-button:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-icon-button:disabled { color: #c8c5d0; opacity: 0.45; } .ds-moon { display: block; }"
+    },
+    {
+      "name": "Native Setting Combo",
+      "kind": "input",
+      "refersTo": "setting-combo",
+      "description": "Themed native effect selector, using the real four lighting options. HTML is a documentation equivalent of Gtk.ComboBoxText, not a replacement widget.",
+      "html": "<div class='ds-combo-sample'><label class='ds-combo-label' for='ds-effect'>Effect</label><span class='ds-combo-shell'><select class='ds-combo' id='ds-effect'><option>Fixed</option><option selected>Cyclic</option><option>Static</option><option>Off</option></select><svg class='ds-combo-arrow' width='16' height='16' viewBox='0 0 16 16' aria-hidden='true'><path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg></span></div>",
+      "css": ".ds-combo-sample { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; background: #201f25; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-combo-label { flex: 1; font-weight: 500; } .ds-combo-shell { position: relative; display: inline-flex; min-width: 160px; } .ds-combo { appearance: none; box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid #928f99; border-radius: 12px; background: #2a292f; color: #e5e1e9; font: inherit; box-shadow: none; } .ds-combo:active { background: #47464f; } .ds-combo:hover { background: #35343a; } .ds-combo:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-combo:disabled { color: #c8c5d0; opacity: 0.45; } .ds-combo-arrow { position: absolute; right: 12px; top: calc(50% - 8px); color: #c8c5d0; pointer-events: none; }"
+    },
+    {
+      "name": "Native Cycle Switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "Profile-cycle inclusion switch. Checked uses secondary/bg, not the primary button pair. This sample presents a checked visual state.",
+      "html": "<div class='ds-switch-sample'><span class='ds-switch-label' id='ds-cycle-label'>Include profile 2 in cycle</span><button class='ds-switch' type='button' role='switch' aria-checked='true' aria-labelledby='ds-cycle-label'><span class='ds-switch-thumb'></span></button></div>",
+      "css": ".ds-switch-sample { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; background: #201f25; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-switch-label { flex: 1; font-weight: 500; } .ds-switch { appearance: none; display: flex; align-items: center; box-sizing: content-box; min-width: 44px; min-height: 24px; padding: 2px; border: 2px solid #928f99; border-radius: 999px; background: #35343a; color: transparent; font-size: 0; box-shadow: none; } .ds-switch-thumb { display: block; width: 20px; height: 20px; border-radius: 999px; background: #928f99; } .ds-switch[aria-checked='true'], .ds-switch[aria-checked='true']:hover, .ds-switch[aria-checked='true']:active { background: #c8c3dc; border-color: #c8c3dc; } .ds-switch[aria-checked='true'] .ds-switch-thumb { margin-left: auto; background: #131318; } .ds-switch:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-switch:disabled { color: #c8c5d0; opacity: 0.45; }"
+    },
+    {
+      "name": "Pill Settings Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-item",
+      "description": "Native category buttons in a 248px drawer. The real window switches to its 64px icon rail below 900px workspace width; these snippets add no web breakpoint.",
+      "html": "<nav class='ds-navigation' aria-label='Mouse settings'><button class='ds-nav-item ds-selected' type='button' aria-current='page'><svg class='ds-nav-icon' width='22' height='22' viewBox='0 0 24 24' aria-hidden='true'><path d='M8 3h8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm4 0v7' fill='none' stroke='currentColor' stroke-width='2'/></svg><span>DPI &amp; profiles</span></button><button class='ds-nav-item' type='button'><svg class='ds-nav-icon' width='22' height='22' viewBox='0 0 24 24' aria-hidden='true'><path d='M3 6h18v12H3ZM6 9h1m3 0h1m3 0h1m3 0h1M6 12h1m3 0h1m3 0h1m3 0h1M7 15h10' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg><span>Button mapping</span></button><button class='ds-nav-item' type='button'><svg class='ds-nav-icon' width='22' height='22' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='6' r='4' fill='none' stroke='currentColor' stroke-width='1.5'/><circle cx='6' cy='16' r='4' fill='currentColor'/><circle cx='18' cy='16' r='4' fill='currentColor'/></svg><span>RGB lighting</span></button><button class='ds-nav-item' type='button'><svg class='ds-nav-icon' width='22' height='22' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 11V8h14l-3-3m5 8v3H6l3 3M18 8l-3 3M6 16l3-3' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg><span>Fire Key</span></button></nav>",
+      "css": ".ds-navigation { box-sizing: border-box; width: 248px; padding: 8px 0; background: #131318; color: #c8c5d0; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-nav-item { appearance: none; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 56px; margin: 3px 0; padding: 10px 18px; border: none; border-radius: 999px; background: transparent; color: #c8c5d0; font: inherit; font-weight: 500; text-align: left; box-shadow: none; } .ds-nav-item:active { background: transparent; } .ds-nav-item:hover { background: #201f25; color: #e5e1e9; } .ds-nav-item.ds-selected, .ds-nav-item.ds-selected:hover, .ds-nav-item.ds-selected:active { background: #474459; color: #e4dff9; font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-nav-icon { flex: 0 0 22px; }"
+    },
+    {
+      "name": "Read-only DPI Badge",
+      "kind": "chip",
+      "refersTo": "dpi-badge",
+      "description": "A number badge, not a clickable filter chip. It has no authored hover/active/focus behavior and is deliberately not focusable.",
+      "html": "<div class='ds-badge-sample'><span class='ds-dpi-badge'>600 DPI</span></div>",
+      "css": ".ds-badge-sample { padding: 12px; background: #201f25; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; } .ds-dpi-badge { display: inline-block; min-width: 8ch; padding: 5px 10px; border-radius: 8px; background: #2a292f; color: #e5e1e9; font-size: 12px; font-weight: 600; font-feature-settings: 'tnum'; text-align: center; }"
+    },
+    {
+      "name": "Active DPI Profile Row",
+      "kind": "custom",
+      "refersTo": "profile-row",
+      "description": "The signature horizontal profile editor: radio, real DPI number, independent LED color, cycle switch and a supported-step slider. State is shown as a visual sample only.",
+      "html": "<div class='ds-profile-list'><div class='ds-profile-row ds-profile-active'><div class='ds-profile-top'><label class='ds-profile-name'><input class='ds-profile-radio' type='radio' name='ds-profile' checked>Profile 2</label><span class='ds-profile-badge'>600 DPI</span><button class='ds-profile-color' type='button' aria-label='Profile 2 LED color' title='Profile 2 LED color'><span class='ds-profile-swatch'></span></button><button class='ds-profile-switch' type='button' role='switch' aria-checked='true' aria-label='Include profile 2 in cycle'><span class='ds-profile-thumb'></span></button></div><input class='ds-profile-range' type='range' min='0' max='11' step='1' value='2' aria-label='Profile 2 DPI' aria-valuetext='600 DPI'></div></div>",
+      "css": ".ds-profile-list { padding: 4px; border-radius: 20px; background: #201f25; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-profile-row { padding: 9px 14px 5px; border-radius: 16px; } .ds-profile-row:hover { background: #2a292f; } .ds-profile-row.ds-profile-active { background: #474459; color: #e4dff9; } .ds-profile-top { display: flex; align-items: center; gap: 10px; } .ds-profile-name { display: flex; align-items: center; flex: 1; padding: 6px 0; } .ds-profile-radio { accent-color: #c6c0ff; width: 19px; height: 19px; margin: 0 4px 0 0; } .ds-profile-badge { min-width: 8ch; padding: 5px 10px; border-radius: 8px; background: #2a292f; color: #e5e1e9; font-size: 12px; font-weight: 600; font-feature-settings: 'tnum'; text-align: center; } .ds-profile-color { appearance: none; box-sizing: content-box; min-width: 26px; min-height: 26px; padding: 4px; border: 1px solid #928f99; border-radius: 12px; background: transparent; } .ds-profile-color:hover, .ds-profile-color:active { background: transparent; } .ds-profile-swatch { display: block; width: 26px; height: 26px; border-radius: 8px; background: rgb(0,0,255); } .ds-profile-switch { appearance: none; display: flex; align-items: center; box-sizing: content-box; min-width: 44px; min-height: 24px; padding: 2px; border: 2px solid #c8c3dc; border-radius: 999px; background: #c8c3dc; } .ds-profile-switch:hover, .ds-profile-switch:active { background: #c8c3dc; } .ds-profile-thumb { display: block; width: 20px; height: 20px; margin-left: auto; border-radius: 999px; background: #131318; } .ds-profile-range { appearance: none; box-sizing: border-box; display: block; width: 100%; min-height: 24px; margin: 0; padding: 8px 0; background: transparent; accent-color: #c6c0ff; } .ds-profile-range::-webkit-slider-runnable-track { height: 6px; border: none; border-radius: 999px; background: linear-gradient(to right, #c8c3dc 0%, #c8c3dc 18.1818%, #35343a 18.1818%, #35343a 100%); } .ds-profile-range::-webkit-slider-thumb { appearance: none; box-sizing: content-box; width: 14px; height: 14px; margin-top: -6px; border: 2px solid #201f25; border-radius: 999px; background: #c6c0ff; box-shadow: none; } .ds-profile-range::-moz-range-track { height: 6px; border-radius: 999px; background: #35343a; } .ds-profile-range::-moz-range-progress { height: 6px; border-radius: 999px; background: #c8c3dc; } .ds-profile-range::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #201f25; border-radius: 999px; background: #c6c0ff; box-shadow: none; } .ds-profile-range:hover::-webkit-slider-thumb { background: #e4dfff; } .ds-profile-range:hover::-moz-range-thumb { background: #e4dfff; } .ds-profile-range:active { background: transparent; } .ds-profile-radio:focus-visible, .ds-profile-color:focus-visible, .ds-profile-switch:focus-visible, .ds-profile-range:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Recoverable Error Feedback",
+      "kind": "custom",
+      "refersTo": "feedback-banner-error",
+      "description": "In-content, dismissible error banner; ordinary messages use the sibling feedback-banner colors. Native Gtk.Revealer owns the real 150ms transition.",
+      "html": "<div class='ds-feedback-sample'><div class='ds-feedback' role='status'><svg class='ds-feedback-icon' width='18' height='18' viewBox='0 0 24 24' aria-hidden='true'><path d='m12 3 10 18H2Z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><path d='M12 9v5m0 3v1' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg><span class='ds-feedback-copy'>Cannot apply. Check the USB connection and permissions, then reconnect the mouse.</span><button class='ds-feedback-dismiss' type='button' aria-label='Dismiss message'><svg class='ds-dismiss-icon' width='16' height='16' viewBox='0 0 16 16' aria-hidden='true'><path d='m4 4 8 8m0-8-8 8' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg></button></div></div>",
+      "css": ".ds-feedback-sample { padding: 12px; background: #1c1b20; font-family: 'Google Sans Flex', sans-serif; font-size: 12px; } .ds-feedback { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #93000a; color: #ffdad6; } .ds-feedback-icon { flex: 0 0 18px; } .ds-feedback-copy { flex: 1; overflow-wrap: anywhere; } .ds-feedback-dismiss { appearance: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: content-box; min-width: 24px; min-height: 24px; padding: 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: inherit; box-shadow: none; } .ds-feedback-dismiss:active { background: transparent; } .ds-feedback-dismiss:hover { background: #2a292f; } .ds-feedback-dismiss:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-dismiss-icon { display: block; }"
+    },
+    {
+      "name": "Read-only Mouse Detail Card",
+      "kind": "card",
+      "refersTo": "detail-pane",
+      "description": "Supporting local-draft schematic with labeled values and DPI shortcuts. Inline SVG follows the existing Cairo geometry; it is documentation, not a new shipped asset or hardware readback.",
+      "html": "<section class='ds-detail'><h3 class='ds-detail-title'>Profile preview</h3><svg class='ds-mouse' viewBox='0 0 300 290' width='300' height='250' role='img' aria-label='Mouse settings schematic; local draft preview'><path d='M150 5V32' fill='none' stroke='#928f99' stroke-width='1.5' stroke-linecap='round'/><path d='M104 41C119 29 181 29 196 41C214 55 222 97 226 129C232 165 239 188 224 223C212 253 184 270 150 271C116 270 88 253 76 223C61 188 68 165 74 129C78 97 86 55 104 41Z' fill='#2a292f' stroke='#928f99' stroke-width='1.5'/><path d='M145 43C126 40 111 42 104 51C94 65 87 95 84 118C101 126 122 130 145 131Z' fill='#201f25' stroke='#47464f' stroke-width='1.5'/><path d='M145 43C126 40 111 42 104 51C94 65 87 95 84 118C101 126 122 130 145 131Z' transform='translate(300 0) scale(-1 1)' fill='#201f25' stroke='#47464f' stroke-width='1.5'/><rect x='142' y='61' width='16' height='37' rx='8' fill='#35343a' stroke='#928f99' stroke-width='1.5'/><path d='M147 71H153M147 78H153M147 85H153' stroke='#928f99' stroke-width='1.5'/><rect x='142' y='115' width='16' height='11' rx='4' fill='none' stroke='#928f99' stroke-width='1.5'/><rect x='70' y='136' width='7' height='20' rx='3' fill='#928f99'/><rect x='70' y='163' width='7' height='20' rx='3' fill='#928f99'/><path d='M79 168C69 220 100 260 150 262C200 260 231 220 221 168' fill='none' stroke='rgb(0,0,255)' stroke-opacity='.85' stroke-width='3' stroke-linecap='round'/><text class='ds-mouse-mark' x='150' y='205' text-anchor='middle' fill='#c8c5d0'>X9</text><circle cx='150' cy='229' r='2' fill='#928f99'/></svg><p class='ds-detail-caption ds-schematic-caption'>Schematic · local settings preview</p><dl class='ds-detail-values'><div class='ds-detail-fact'><dt class='ds-detail-key'>Active profile</dt><dd class='ds-detail-value'>Profile 2</dd></div><div class='ds-detail-fact'><dt class='ds-detail-key'>Resolution</dt><dd class='ds-detail-value'>600 DPI</dd></div><div class='ds-detail-fact'><dt class='ds-detail-key'>Profiles in cycle</dt><dd class='ds-detail-value'>6 of 6</dd></div></dl><div class='ds-shortcuts' role='group' aria-label='Select profile'><button class='ds-shortcut' type='button' aria-label='Select profile 1'>1</button><button class='ds-shortcut ds-shortcut-selected' type='button' aria-label='Select profile 2' aria-pressed='true'>2</button><button class='ds-shortcut' type='button' aria-label='Select profile 3'>3</button><button class='ds-shortcut' type='button' aria-label='Select profile 4'>4</button><button class='ds-shortcut' type='button' aria-label='Select profile 5'>5</button><button class='ds-shortcut' type='button' aria-label='Select profile 6'>6</button></div><p class='ds-detail-caption'>Preview updates as you edit. Apply writes the selected profile and all six DPI settings to the mouse.</p></section>",
+      "css": ".ds-detail { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: #201f25; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-detail-title { margin: 0; font-size: 16px; font-weight: 600; } .ds-mouse { display: block; width: 100%; min-width: 180px; height: 250px; } .ds-mouse-mark { font-family: 'Google Sans Flex', sans-serif; font-size: 25px; font-weight: 500; } .ds-detail-caption { margin: 0; color: #c8c5d0; font-size: 12px; } .ds-schematic-caption { text-align: center; } .ds-detail-values { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 12px 0 0; } .ds-detail-fact { display: flex; align-items: start; gap: 8px; } .ds-detail-key { flex: 1; color: #c8c5d0; font-size: 12px; } .ds-detail-value { flex: 1; margin: 0; color: #e5e1e9; font-size: 13px; font-weight: 500; font-feature-settings: 'tnum'; text-align: right; } .ds-shortcuts { display: flex; gap: 8px; margin: 4px 0; } .ds-shortcut { appearance: none; flex: 1; box-sizing: content-box; min-width: 20px; min-height: 22px; padding: 6px; border: 1px solid #928f99; border-radius: 999px; background: transparent; color: #e5e1e9; font: inherit; font-weight: 500; box-shadow: none; } .ds-shortcut:hover, .ds-shortcut:active { background: transparent; } .ds-shortcut.ds-shortcut-selected { border-color: #474459; background: #474459; color: #e4dff9; } .ds-shortcut:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "At Home Beside end-4",
+    "overview": "An Operate surface: a native GTK3 settings window that feels at home beside end-4 illogical-impulse. Google Sans Flex, full pill navigation and rounded tonal panels keep the mouse controls familiar and task-first. Character comes from the user's desktop palette and disciplined hierarchy, not a fixed gaming-brand color scheme.\n\nForms remain native; the supporting mouse is a read-only schematic of the local draft, not a hardware readback. Hardware settings remain drafts until explicit USB Apply; local saving and immediate Fire Key changes are kept visibly distinct. This system covers the Linux desktop window only; it does not define a mobile/web application.",
+    "keyCharacteristics": [
+      "Native settings, not an explorer or dashboard.",
+      "Desktop-derived color roles, with honest fallback palettes.",
+      "Tonal panels, pill navigation and restrained primary emphasis.",
+      "Flexible controls with a supporting, read-only mouse schematic.",
+      "Persistent actions with separate local, USB and software-service outcomes."
+    ],
+    "rules": [
+      {"name": "The Desktop Owns the Palette Rule", "body": "Resolve semantic roles from the user's generated desktop colors; the documented hex values are fallback values, never permanent end-4 brand colors.", "section": "colors"},
+      {"name": "The Tone Before Shadow Rule", "body": "Separate the window, content shell and setting groups with tonal surfaces; reserve the existing shadow for menus and popovers.", "section": "elevation"}
+    ],
+    "dos": [
+      "Do resolve app colors through `ui_theme.py`; treat the frontmatter palette as the dark fallback and the sidecar's light palette as a fallback, not end-4 brand constants.",
+      "Do retain the 28px content shell, 20px tonal groups, 16px rows, 12px inputs and 999px navigation/button pills.",
+      "Do keep Save config and Apply to mouse in the persistent `18px 24px` footer, with local saving, explicit USB Apply and immediate Fire Key changes clearly separate.",
+      "Do preserve the 1200px detail breakpoint, 900px rail breakpoint, 248px/64px navigation and 820×620 minimum.",
+      "Do keep the Cairo schematic read-only and label it as a local settings preview; keep configured LED colors independent of app accents.",
+      "Do preserve native inputs, accessible icon labels and the 2px focus outline with 2px offset."
+    ],
+    "donts": [
+      "Don't freeze the fallback lavender palette into permanent end-4 colors or use the six profile LED colors to theme app chrome.",
+      "Don't move Save or Apply into scrolling page content, merge their outcomes or write to USB when opening, navigating or previewing the window.",
+      "Don't make Fire Key wait for Apply or imply its independently running software service is a saved hardware setting.",
+      "Don't replace the native settings drawer with an explorer tree, a hamburger or mobile/web navigation.",
+      "Don't add drop shadows to rows, buttons or headerbar; reserve `0 8px 24px rgba(0, 0, 0, 0.16)` for existing popup surfaces.",
+      "Don't ship review PNGs, product-photo assets or a raster replacement for the Cairo schematic."
+    ]
+  }
+}

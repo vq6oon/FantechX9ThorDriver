@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=Fantech X9 Thor
+GenericName=Mouse Settings
+GenericName[id]=Pengaturan Mouse
+Comment=Configure DPI, buttons, RGB lighting and fire key for the Fantech X9 Thor mouse
+Comment[id]=Atur DPI, tombol, lampu RGB, dan Fire Key mouse Fantech X9 Thor
+Exec=/home/vq6oon/Repository/FantechX9ThorDriver/fantech-x9
+TryExec=/home/vq6oon/Repository/FantechX9ThorDriver/fantech-x9
+Path=/home/vq6oon/Repository/FantechX9ThorDriver
+Icon=input-mouse
+Terminal=false
+Type=Application
+NoDisplay=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;fantech;x9;thor;driver;dpi;rgb;firekey;settings;
+StartupWMClass=fantech-x9

@@ -1,0 +1,218 @@
+headerbar {
+    background: $bg;
+    color: $text;
+    border: none;
+    box-shadow: none;
+    padding: 6px 14px;
+    min-height: 40px;
+}
+headerbar .title {
+    font-family: "$font_title";
+    font-size: 14px;
+    font-weight: 600;
+}
+headerbar .subtitle {
+    color: $text_sub;
+    font-size: 11px;
+}
+headerbar button.titlebutton {
+    background: transparent;
+    padding: 6px;
+    min-width: 22px;
+    min-height: 22px;
+}
+.app-workspace {
+    padding: 4px 12px 12px;
+}
+.navigation-drawer {
+    color: $text;
+    padding: 8px 0;
+}
+.drawer-brand {
+    padding: 10px 14px 26px;
+}
+.brand-title {
+    font-family: "$font_title";
+    font-size: 22px;
+    font-weight: 600;
+}
+.brand-subtitle, .setting-description, .section-hint, .page-description,
+.detail-caption, .footer-status {
+    color: $text_sub;
+    font-size: 12px;
+}
+.brand-icon {
+    color: $accent;
+}
+button.navigation-item {
+    background: transparent;
+    color: $text_sub;
+    border: none;
+    border-radius: 999px;
+    min-height: 36px;
+    margin: 3px 0;
+    padding: 10px 18px;
+}
+button.navigation-item:hover {
+    background-color: $surface;
+    color: $text;
+}
+button.navigation-item.selected {
+    background-color: $sel;
+    color: $sel_text;
+    font-weight: 600;
+}
+.drawer-summary {
+    background-color: $surface;
+    border-radius: 20px;
+    padding: 16px;
+}
+.summary-title {
+    color: $text;
+    font-size: 14px;
+    font-weight: 600;
+    font-feature-settings: "tnum";
+}
+.device-status {
+    color: $text_sub;
+    font-size: 12px;
+}
+.device-status.online {
+    color: $secondary;
+}
+.device-id {
+    color: $text_sub;
+    font-size: 11px;
+}
+.content-panel {
+    background-color: $bg_alt;
+    color: $text;
+    border-radius: 28px;
+}
+.page-header {
+    padding: 24px 24px 18px;
+}
+.page-heading {
+    font-family: "$font_title";
+    font-size: 28px;
+    font-weight: 600;
+}
+.page-layout {
+    margin: 0 24px;
+}
+.section-title, .detail-title {
+    color: $text;
+    font-size: 16px;
+    font-weight: 600;
+}
+.section-block {
+    color: $text;
+}
+.row-list {
+    background-color: $surface;
+    border-radius: 20px;
+    padding: 4px;
+    margin-top: 12px;
+}
+.setting-row {
+    color: $text;
+    border-radius: 16px;
+    padding: 14px 16px;
+    min-height: 30px;
+}
+.setting-row:hover {
+    background-color: $surface_high;
+}
+.profile-row {
+    padding: 9px 14px 5px;
+}
+.profile-row.active-profile {
+    background-color: $sel;
+    color: $sel_text;
+}
+.setting-label {
+    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+}
+.dpi-badge {
+    color: $text;
+    background-color: $surface_high;
+    font-family: "$font_numbers";
+    font-feature-settings: "tnum";
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+.detail-pane {
+    background-color: $surface;
+    color: $text;
+    border-radius: 20px;
+    padding: 20px;
+}
+.detail-values {
+    padding-top: 12px;
+}
+.detail-key {
+    color: $text_sub;
+    font-size: 12px;
+}
+.detail-value {
+    color: $text;
+    font-size: 13px;
+    font-weight: 500;
+    font-feature-settings: "tnum";
+}
+button.profile-shortcut {
+    min-width: 20px;
+    min-height: 22px;
+    padding: 6px;
+    background: transparent;
+    border: 1px solid $border_strong;
+}
+button.profile-shortcut.selected {
+    background-color: $sel;
+    border-color: $sel;
+    color: $sel_text;
+}
+.action-footer {
+    background: transparent;
+    color: $text;
+    padding: 18px 24px;
+}
+.feedback-banner {
+    background-color: $surface_high;
+    color: $text;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 0 24px 14px;
+}
+.feedback-banner.error {
+    background-color: $error_container;
+    color: $on_error;
+}
+.feedback-banner label {
+    color: inherit;
+    font-size: 12px;
+}
+.color-options {
+    padding: 8px 14px;
+}
+.color-options checkbutton {
+    padding: 8px;
+}
+.compact-detail {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+.icon-rail .drawer-brand {
+    padding: 10px 0 26px;
+}
+.icon-rail button.navigation-item {
+    padding: 10px 12px;
+}
+.rail-status {
+    color: $secondary;
+    padding: 12px;
+}

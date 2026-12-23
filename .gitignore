@@ -133,3 +133,8 @@ driver.conf
 
 # IDE
 .idea/
+
+# Local UI capture and design-session artifacts
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/
