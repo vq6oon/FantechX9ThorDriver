@@ -5,18 +5,18 @@
   "extensions": {
     "platform": {
       "mode": "Operate",
-      "toolkit": "GTK3 / Python / Cairo / Pango",
+      "toolkit": "GTK3 / Rust / Cairo / Pango",
       "surface": "Native Linux desktop only; no mobile or web application.",
-      "sources": ["driver_frontend.py", "mouse_preview.py", "ui_theme.py", "ui_theme/css/controls.css", "ui_theme/css/layout.css"],
+      "sources": ["src/ui.rs", "src/ui/shell.rs", "src/ui/pages.rs", "src/ui/preview.rs", "src/ui/appearance.rs", "src/theme.rs", "ui_theme/css/controls.css", "ui_theme/css/layout.css"],
       "previewNotice": "The HTML/CSS snippets illustrate native GTK widgets using the dark fallback palette. The application resolves its colors at runtime.",
       "assets": "No shipping raster assets. Cairo/Pango draw the mouse; GTK supplies symbolic icons. Review PNGs are development-only. Inline SVG below represents the existing Cairo paths for documentation."
     },
     "theme": {
-      "frontmatterColorSet": "Concrete DEFAULT_PALETTE dark fallback declarations from ui_theme.py; document color-token hyphens map to Python underscores.",
+      "frontmatterColorSet": "Dark fallback declarations from ROLES in src/theme.rs. Color-token hyphens map to underscores in Rust.",
       "generatedPalettePath": "$XDG_STATE_HOME/quickshell/user/generated/colors.json",
       "desktopConfigPath": "$XDG_CONFIG_HOME/illogical-impulse/config.json",
       "modes": ["Light", "System", "Dark"],
-      "resolution": "Prefer the shell's matching flat palette. For absent colors, an opposite variant or stale wallpaper, try read-only matugen extraction. Resolve each Material role, then its alternate, then the variant's hardcoded fallback. System variant uses palette mode/is_dark_mode, flat-background luminance, desktop preference, then dark.",
+      "resolution": "Desktop::resolve prefers the matching shell palette and requests read-only matugen extraction for missing, mismatched or stale colors. Palette::new tries the primary role, alternate role and fallback in ROLES. System uses palette mode/is_dark_mode, flat-background luminance, desktop preference, then dark.",
       "extractor": "matugen --mode <variant> --json hex --dry-run --prefer saturation --source-color-index 0 image <wallpaper>",
       "lightFallbackResolved": {
         "bg": "#fcf8ff",
@@ -41,9 +41,9 @@
         "error-container": "#ffdad6",
         "on-error": "#410002"
       },
-      "lightHoverPolicy": "ThemeController.resolve always replaces the declared LIGHT_PALETTE accent_hover with the resolved accent, including with a generated palette.",
+      "lightHoverPolicy": "In light mode Palette::new sets accent_hover to the resolved accent, including with a generated palette.",
       "outlinePolicy": "Blend border_strong toward text in 5% steps until contrast against surface_high is at least 3:1.",
-      "updates": {"debounceMs": 300, "retryMs": 1000, "pollMs": 2000, "worker": "Wallpaper extraction is off the GTK thread; generation checks discard stale completions."},
+      "updates": {"debounceMs": 300, "pollMs": 2000, "worker": "Wallpaper extraction runs asynchronously; generation checks discard stale results."},
       "fontDefaults": {"main": "Google Sans Flex", "title": "Google Sans Flex", "numbers": "Google Sans Flex"},
       "fontOverrides": "appearance.fonts.main/title/numbers in illogical-impulse/config.json, with legacy root fonts accepted; native Pango fallback; no bundled fonts.",
       "hardwareLedPolicy": "Profile colors are configuration data, not theme primitives. Schematic LED opacity is 0.85. Off uses border; Fixed/Cyclic shows the first enabled named effect color or border; other pages use the active profile color."
@@ -220,7 +220,7 @@
       {"name": "The Tone Before Shadow Rule", "body": "Separate the window, content shell and setting groups with tonal surfaces; reserve the existing shadow for menus and popovers.", "section": "elevation"}
     ],
     "dos": [
-      "Do resolve app colors through `ui_theme.py`; treat the frontmatter palette as the dark fallback and the sidecar's light palette as a fallback, not end-4 brand constants.",
+      "Do resolve app colors through `src/theme.rs`. Use the dark frontmatter palette and the sidecar's light palette as fallbacks.",
       "Do retain the 28px content shell, 20px tonal groups, 16px rows, 12px inputs and 999px navigation/button pills.",
       "Do keep one primary action in the persistent footer and report USB and local save outcomes clearly.",
       "Do preserve the 1200px detail breakpoint, 900px rail breakpoint, 248px/64px navigation and 820×620 minimum.",

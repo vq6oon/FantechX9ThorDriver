@@ -6,7 +6,7 @@
 
 adaptive
 
-Native Linux desktop application using Python and GTK3. There is no web or
+Native Linux desktop application using Rust and GTK3. There is no web or
 mobile surface in this project.
 
 ## Users and Purpose
@@ -20,13 +20,14 @@ disconnected; writing to hardware requires a connected device and USB access.
 - Six DPI profiles, active-profile selection, profile-cycle switches and LED colors.
 - Five remappable mouse buttons and scroll/volume wheel mode.
 - Fixed, cyclic, static and off lighting modes, speed and cyclic-color selection.
-- Software Fire Key with double-click, hold and toggle modes, backed by the
-  existing evdev/uinput daemon. It can remain running after the window closes.
-- Save configuration locally and explicitly apply settings to the mouse.
+- Software Fire Key with double-click, hold and toggle modes. The same executable
+  runs an evdev/uinput daemon that can stay active after the window closes.
+- Apply hardware settings and save locally on success. Keep local saving available
+  offline and through Ctrl+S.
 - System, light and dark appearance, using the end-4 desktop's generated palette,
   wallpaper and font configuration when available.
-- Preserve the existing USB protocol, settings format, launchers and Fire Key
-  implementation. Never write to the mouse merely by opening or previewing UI.
+- Preserve the USB protocol, settings format, launchers and Fire Key behavior.
+  Opening the window and previewing edits must never write to the mouse.
 - User-confirmed scope: the desktop GTK3 application only.
 
 ## Brand Commitments
@@ -37,8 +38,9 @@ is approved as long as the functions remain usable.
 
 ## Evidence on Hand
 
-`driver_frontend.py`, `driver_backend.py`, `ui_theme.py`, `fire_key.py`,
-`driver.conf`, `README.md`, and the locally installed end-4 shell configuration.
+`src/ui.rs`, `src/ui/`, `src/usb.rs`, `src/theme.rs`, `src/fire.rs`,
+`src/fire/engine.rs`, `src/config.rs`, `README.md`, and the locally installed
+end-4 shell configuration.
 
 ## Product Principles
 

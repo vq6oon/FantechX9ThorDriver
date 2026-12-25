@@ -1,8 +1,8 @@
 ---
 name: "Fantech X9 Thor"
 description: "Native GTK3 mouse settings at home beside end-4 illogical-impulse."
-# Concrete dark FALLBACK values from ui_theme.DEFAULT_PALETTE, not fixed brand colors.
-# Hyphens in color names correspond to underscores in the Python palette keys.
+# Dark fallback values from ROLES in src/theme.rs.
+# Hyphens in color names correspond to underscores in the Rust palette keys.
 colors:
   bg: "#131318"
   bg-alt: "#1c1b20"
@@ -199,11 +199,11 @@ Forms remain native; the supporting mouse is a read-only schematic of the local 
 - Flexible controls with a supporting, read-only mouse schematic.
 - Persistent actions with separate local, USB and software-service outcomes.
 
-This is a code-led record of `driver_frontend.py`, `mouse_preview.py`, `ui_theme.py`, `ui_theme/css/controls.css` and `ui_theme/css/layout.css`, following `.impeccable/surfaces/driver-frontend-py.md`. Frontmatter records actual declarations/defaults; it does not replace the runtime theme resolver. The schema-v2 sidecar adds theme resolution, native metrics, focus, motion and standalone documentation previews.
+This document follows `.impeccable/surfaces/src-ui-rs.md` and describes `src/ui.rs`, the widgets in `src/ui/`, `src/theme.rs` and the embedded templates in `ui_theme/css/`. Frontmatter records the defaults. The schema-v2 sidecar adds theme resolution, native metrics, focus, motion and standalone documentation previews.
 
 ## Colors
 
-Wallpaper-derived Material roles create a quiet tonal environment; the frontmatter's lavender/charcoal values are the **dark fallback palette only**, not permanent end-4 brand colors. Color-token hyphens map directly to underscores in `ui_theme.py` (for example, `surface-high` → `surface_high`).
+Wallpaper-derived Material roles set the window colors. The lavender and charcoal values in frontmatter describe the **dark fallback palette**. Color-token hyphens map directly to underscores in `src/theme.rs` (for example, `surface-high` → `surface_high`).
 
 ### Primary
 
@@ -234,15 +234,15 @@ Wallpaper-derived Material roles create a quiet tonal environment; the frontmatt
 
 ### Other resolved roles
 
-`error`, `error-container` and `on-error` map to `error`, `error_container` and `on_error_container`, with primary/container alternatives as defined in `PALETTE_KEYS`. Error banners use the container pair, not `error` as a text-on-red guess. `tertiary` is resolved from the desktop palette but is not a separate action or navigation treatment in the shipped window; neither it nor `error` should acquire invented UI uses just because the palette supplies them.
+`error`, `error-container` and `on-error` map to `error`, `error_container` and `on_error_container`, with primary/container alternatives defined in `ROLES`. Error banners use the container pair. The resolver also supplies `tertiary` and `error`, which the current window leaves unused.
 
 ### Resolution and fallback behavior
 
 1. Read end-4's generated colors from `$XDG_STATE_HOME/quickshell/user/generated/colors.json` (default `~/.local/state/...`). `System` prefers the shell's real flat JSON palette when its variant matches; nested light/dark color records are also supported.
 2. Read `background.wallpaperPath` from `$XDG_CONFIG_HOME/illogical-impulse/config.json`; fall back to GNOME's wallpaper settings if necessary. Infer System light/dark from palette mode, `is_dark_mode`, flat-background luminance, then desktop color-scheme preference.
-3. For an opposite Light/Dark override, unavailable colors or a newly selected wallpaper whose generated file is stale, try `matugen --mode <variant> --json hex --dry-run --prefer saturation --source-color-index 0 image <wallpaper>`. No desktop wallpaper or shell palette is rewritten.
-4. Validate six-digit hex colors role by role, try the alternate Material key, then use `DEFAULT_PALETTE` or `LIGHT_PALETTE`. The sidecar records the exact light fallback values after the intentional light-hover override; the dark values are in frontmatter.
-5. Watch config changes with a 300ms debounce and 2000ms signature polling of the config, wallpaper and generated palette. A temporarily unavailable wallpaper is retried after 1000ms. Theme extraction runs off the GTK thread; stale requests cannot replace a newer result.
+3. `Desktop::resolve` requests wallpaper extraction for a mismatched flat palette, missing colors or a stale generated file. The app runs `matugen --mode <variant> --json hex --dry-run --prefer saturation --source-color-index 0 image <wallpaper>` without modifying the wallpaper or shell palette.
+4. `Palette::new` validates six-digit hex colors role by role, tries the alternate Material key and then uses the dark or light fallback in `ROLES`. In light mode it sets `accent_hover` to the resolved `accent`. The sidecar records the resulting light defaults.
+5. File monitors debounce changes to the config and generated colors for 300ms. Every 2000ms the app also checks file signatures, including the wallpaper, to catch delayed files and in-place rewrites. Extraction runs asynchronously; the app discards stale results.
 
 **The Desktop Owns the Palette Rule.** Resolve semantic roles from the user's generated desktop colors; the documented hex values are fallback values, never permanent end-4 brand colors.
 
@@ -366,7 +366,7 @@ The sidebar and its gap slide together over 360ms. Page changes crossfade for 15
 
 ### Do:
 
-- **Do** resolve app colors through `ui_theme.py`; treat the frontmatter palette as the dark fallback and the sidecar's light palette as a fallback, not end-4 brand constants.
+- **Do** resolve app colors through `src/theme.rs`. Use the dark frontmatter palette and the sidecar's light palette as fallbacks.
 - **Do** retain the 28px content shell, 20px tonal groups, 16px rows, 12px inputs and 999px navigation/button pills.
 - **Do** keep one primary action in the persistent `18px 24px` footer and report USB and local save outcomes clearly.
 - **Do** preserve the 1200px detail breakpoint, 900px rail breakpoint, 248px/64px navigation and 820×620 minimum.

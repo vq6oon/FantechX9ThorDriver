@@ -1,14 +1,14 @@
 ---
 version: 1
-slug: "driver-frontend-py"
-primary_target: "driver_frontend.py"
-related_targets: ["ui_theme.py","ui_theme/css"]
+slug: "src-ui-rs"
+primary_target: "src/ui.rs"
+related_targets: ["src/ui", "src/theme.rs", "ui_theme/css"]
 ---
 
 # Desktop mouse settings redesign
 
-Mode: Operate. Native Linux / GTK3, code-first. User confirmed desktop-only;
-the existing device protocol, config format and Fire Key daemon stay intact.
+Mode: Operate. Native Linux / GTK3 in Rust. User confirmed desktop-only;
+preserve the device protocol, config format and Fire Key behavior.
 
 ## Direction contract
 

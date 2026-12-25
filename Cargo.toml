@@ -1,0 +1,21 @@
+[package]
+name = "fantech-x9"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "GTK3 settings and Fire Key service for the Fantech X9 Thor mouse"
+license = "GPL-3.0-only"
+
+[dependencies]
+configparser = "3.1"
+evdev = "0.13"
+gtk = { version = "0.18", features = ["v3_24"] }
+nix = { version = "0.29", features = ["poll", "signal"] }
+pangocairo = "0.18"
+rusb = "0.9"
+serde_json = "1"
+signal-hook = "0.3"
+tempfile = "3"
+
+[profile.dev]
+debug = 0

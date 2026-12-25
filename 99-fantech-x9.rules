@@ -3,10 +3,10 @@
 #          sudo usermod -aG input $USER     (lalu logout/login)
 #          sudo udevadm control --reload && sudo udevadm trigger
 
-# Konfigurasi USB (driver_backend.py)
+# Konfigurasi USB (libusb)
 SUBSYSTEM=="usb", ATTRS{idVendor}=="18f8", ATTRS{idProduct}=="0fc0", MODE="0660", GROUP="input", TAG+="uaccess"
 
-# Event input mouse (dibaca/di-grab oleh fire_key.py)
+# Event input mouse untuk Fire Key (fantech-x9 --daemon)
 SUBSYSTEM=="input", KERNEL=="event*", ATTRS{id/vendor}=="18f8", ATTRS{id/product}=="0fc0", MODE="0660", GROUP="input", TAG+="uaccess"
 
 # Virtual device untuk mengirim klik

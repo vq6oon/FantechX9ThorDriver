@@ -1,6 +1,9 @@
 #!/bin/sh
-# Launch the Fantech X9 Thor GTK settings app from any working directory.
-set -e
-APP_DIR=$(dirname "$(readlink -f "$0")")
-cd "$APP_DIR"
-exec python3 "$APP_DIR/driver_frontend.py" "$@"
+# Keep the desktop entry usable from any working directory.
+set -eu
+root=$(dirname "$(readlink -f "$0")")
+bin="$root/target/release/fantech-x9"
+if [ ! -x "$bin" ]; then
+    cargo build --quiet --release --locked --manifest-path "$root/Cargo.toml" --target-dir "$root/target"
+fi
+exec "$bin" "$@"
