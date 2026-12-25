@@ -94,6 +94,11 @@ components:
     padding: "10px 22px"
   button-primary-hover:
     backgroundColor: "{colors.accent-hover}"
+  theme-picker:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    padding: "0px"
   button-icon:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
@@ -274,7 +279,7 @@ This is a resizable desktop window, not a responsive website. `Gtk.Window` reque
 | 900–1199px | 248px drawer | Compact detail summary above independently scrolling controls |
 | Below 900px | 64px icon rail | Same compact summary and scrolling controls; no hamburger or mobile navigation |
 
-- **Outer structure:** native headerbar, workspace, permanent navigation, flexing content shell. Workspace padding is `4px 12px 12px`; drawer/content gap is 12px. The native headerbar declares `6px 14px` padding and a 40px minimum content height; its final allocation remains GTK-dependent.
+- **Outer structure:** native headerbar, workspace, collapsible navigation, flexing content shell. The top-left button or Ctrl+B toggles the sidebar at any width. Workspace padding is `4px 12px 12px`; drawer/content gap is 12px. The native headerbar declares `6px 14px` padding and a 40px minimum content height; its final allocation remains GTK-dependent.
 - **Drawer:** brand padding `10px 14px 26px`, 14px icon/label navigation gaps, bottom-anchored profile/device summary and a reconnect action. Rail mode hides text/summary but retains accessible names, tooltips, a status icon and reconnect; rail navigation padding is `10px 12px`.
 - **Content:** page header padding `24px 24px 18px`; page layout has 24px horizontal margins. The transparent wide pane separator is 16px. Main setting groups are 24px apart (20px on DPI); grouped rows sit 12px below their heading/hint.
 - **Wide detail allocation:** target `min(420, max(330, int(available × 0.34)))` pixels, using the available pane width after its margins. It is not a fixed 760px editor column. Both settings and detail panes have automatic vertical scrolling and no horizontal scrollbar.
@@ -309,7 +314,7 @@ GTK owns clipping and widget rendering. Do not translate the native source into 
 
 ### Action buttons and footer
 
-**Restrained and explicit.** The footer uses one primary pill with `accent-hover` on hover. The appearance and dismiss buttons use a pill radius, 8px padding and 24px minimum content dimensions; their hover uses `surface-high`.
+**Restrained and explicit.** The footer uses one primary pill with `accent-hover` on hover. The sidebar toggle and dismiss button use a pill radius, 8px padding and 24px minimum content dimensions; their hover uses `surface-high`.
 
 The footer button (`Ctrl+Enter`) applies to the mouse and saves locally on success. It changes to **Save locally** if USB access is unavailable. `Ctrl+S` always saves locally, including after a partial success. Fire Key changes take effect immediately.
 
@@ -347,13 +352,15 @@ No raster assets ship: the mouse is Cairo/Pango rendering and navigation/status 
 
 The drawer summary reports the active draft profile and connection separately. Connected text uses `secondary`; offline/permission messages retain readable supporting text and explicit tooltips. The compact rail keeps a connection-state icon/tooltip rather than claiming connection by color alone.
 
-Appearance lives in a native headerbar popover: System, Light and Dark with “Colors from your wallpaper” guidance. Popovers use a 16px radius, 8px padding and the existing popup shadow. Appearance changes update locally and mark the configuration unsaved; they do not apply mouse hardware settings.
+The headerbar theme selector requests 108×36px. Light (sun), System (monitor) and Dark (moon) each occupy a full third of the control. Click anywhere in a third, drag across the icons or use the arrow keys to select a mode. The window previews the selected theme without waiting for Apply. `Ctrl+S` saves it locally.
 
 ### Focus and motion
 
-**Native keyboard visibility, short native transitions.** Buttons, combos, entries, spin buttons, scales, switches and check/radio controls use a 2px solid `accent` focus outline with 2px offset and GTK outline radius 12px. Preserve accessible names on icon-only/color controls and wrapping labels on rows; do not substitute hover for keyboard focus.
+The default keyboard focus outline is 2px solid `accent` with a 2px offset and 12px radius. Navigation items and the theme selector use an inset ring that follows the pill shape. Preserve accessible names on icon-only and color controls.
 
-Page changes crossfade for 150ms in `Gtk.Stack`; feedback uses a 150ms `Gtk.Revealer` slide-down. Both remain native GTK transitions under the desktop's `gtk-enable-animations` setting. There is no authored CSS transition, custom easing, animated LED preview or perpetual motion. Wallpaper debounce/poll/retry intervals are data-update timings, not animation durations.
+The theme indicator slides for 220ms from its current position. When the palette changes, a soft-edged circle expands from the selector over 360ms to reveal the new colors. This also applies to wallpaper updates. The selector stays interactive: switching again starts from the visible frame. When two modes share a palette, only the indicator moves.
+
+The sidebar and its gap slide together over 360ms. Page changes crossfade for 150ms in `Gtk.Stack`; feedback uses a 150ms `Gtk.Revealer` slide-down. All transitions respect the desktop's `gtk-enable-animations` setting.
 
 ## Do's and Don'ts
 

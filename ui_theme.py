@@ -336,11 +336,12 @@ def build_css(palette):
 
 
 _theme_provider = None
+_theme_css = None
 
 
 def apply_theme(mode="System", gtk_module=None, gdk_module=None, palette_path=None,
                 wallpaper=None, force_dark=None, controller=None, palette=None):
-    global _theme_provider
+    global _theme_provider, _theme_css
     if gtk_module is None:
         from gi.repository import Gtk as gtk_module, Gdk as gdk_module
     controller = controller or ThemeController(palette_path)
@@ -348,15 +349,23 @@ def apply_theme(mode="System", gtk_module=None, gdk_module=None, palette_path=No
     settings = gtk_module.Settings.get_default()
     if settings:
         dark = palette["variant"] == "dark" if force_dark is None else force_dark
-        settings.set_property("gtk-application-prefer-dark-theme", dark)
+        # GTK reloads its theme even when the assigned preference is unchanged.
+        if settings.get_property("gtk-application-prefer-dark-theme") != dark:
+            settings.set_property("gtk-application-prefer-dark-theme", dark)
     screen = gdk_module.Screen.get_default()
     if not screen:
         return palette
+    # System and an explicit mode can share colors. Compare the full sheet so
+    # a change to the desktop fonts still takes effect with the same palette.
+    css = build_css(palette).encode()
+    if _theme_provider is not None and _theme_css == (screen, css):
+        return palette
     provider = gtk_module.CssProvider()
-    provider.load_from_data(build_css(palette).encode())
+    provider.load_from_data(css)
     if _theme_provider:
-        gtk_module.StyleContext.remove_provider_for_screen(screen, _theme_provider)
+        gtk_module.StyleContext.remove_provider_for_screen(_theme_css[0], _theme_provider)
     gtk_module.StyleContext.add_provider_for_screen(
         screen, provider, gtk_module.STYLE_PROVIDER_PRIORITY_APPLICATION)
     _theme_provider = provider
+    _theme_css = (screen, css)
     return palette

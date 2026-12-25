@@ -8,7 +8,7 @@ Ensure you have the following prerequisites:
 
 - Python 3
 - `Gtk3` and `gobject-introspection` (check your distro's documentation)
-- PyGObject with Cairo integration for the desktop schematic (`python-cairo` on Arch; `python3-gi-cairo` on Debian/Ubuntu)
+- PyGObject with Cairo integration for the mouse schematic and theme animations (`python-cairo` on Arch; `python3-gi-cairo` on Debian/Ubuntu)
 - Python module: `pyusb` (install with `pip install pyusb`)
 - Optional: `evdev` for Fire Key; `matugen` for extracting wallpaper colors when a suitable generated shell palette is unavailable
 
@@ -68,9 +68,11 @@ The GTK3 window uses an end-4 / illogical-impulse-inspired layout: pill navigati
 
 The four pages cover DPI profiles and LED colors, button mapping and wheel mode, RGB effects, and Fire Key. **Apply to mouse** writes the hardware settings and automatically saves the config after a successful write. When the mouse is unavailable, the same button becomes **Save locally**. Fire Key changes take effect immediately through the background daemon.
 
-Appearance follows the desktop's generated Material palette and configured fonts when available. The window watches both wallpaper-path changes and rewrites to the same wallpaper file. It can extract a fresh palette using `matugen`, with built-in colors as a fallback. Use the appearance button in the title bar for **System**, **Light**, or **Dark**, then press `Ctrl+S` to save the choice locally. Google Sans Flex is preferred when no shell font is configured; installing the font gives the intended end-4 appearance.
+Click or drag the title bar selector to the sun (**Light**), monitor (**System**), or moon (**Dark**). You can also use the arrow keys when the selector has focus. New colors spread out from the selector over 360 ms. If GTK animations are off, the colors switch immediately. Press `Ctrl+S` to save the choice locally.
 
-Desktop shortcuts: `Ctrl+S` always saves locally, `Ctrl+Enter` activates the current footer action, and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch pages. Native Tab and arrow-key control navigation remains available.
+Appearance follows the desktop's generated Material palette and configured fonts when available. The window watches both wallpaper-path changes and rewrites to the same wallpaper file. It can extract a fresh palette using `matugen`, with built-in colors as a fallback. Google Sans Flex is preferred when no shell font is configured.
+
+Use the top-left button or `Ctrl+B` to hide or show the sidebar. `Ctrl+S` always saves locally, `Ctrl+Enter` activates the current footer action, and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch pages even with the sidebar hidden.
 
 The desktop entry in this checkout points to its local absolute launcher path. If you move the repository, update `Exec` in `fantech-x9.desktop` before copying it to `~/.local/share/applications/`.
 

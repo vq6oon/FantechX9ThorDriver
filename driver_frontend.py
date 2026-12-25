@@ -1,10 +1,12 @@
 import argparse
 import configparser
+import math
 import os
 import signal
 import threading
 from pathlib import Path
 
+import cairo
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -57,6 +59,20 @@ def icon(name, size=20):
     return image
 
 
+def theme_reveal_mask():
+    # Scale a small alpha mask instead of rasterizing a window-sized gradient every frame.
+    surface = cairo.ImageSurface(cairo.FORMAT_A8, 256, 256)
+    gradient = cairo.RadialGradient(128, 128, 100, 128, 128, 127)
+    gradient.add_color_stop_rgba(0, 0, 0, 0, 0)
+    gradient.add_color_stop_rgba(1, 0, 0, 0, 1)
+    cr = cairo.Context(surface)
+    cr.set_source(gradient)
+    cr.paint()
+    mask = cairo.SurfacePattern(surface)
+    mask.set_extend(cairo.EXTEND_PAD)
+    return mask
+
+
 def apply_custom_theme(mode="System", wallpaper=None, palette=None):
     return ui_theme.apply_theme(mode, Gtk, Gdk, controller=_THEME_CONTROLLER,
                                 wallpaper=wallpaper, palette=palette)
@@ -93,6 +109,7 @@ class driver_frontend(Gtk.Window, driver_api):
         self._unsaved = False
         self._pending = False
         self._theme_request = 0
+        self._theme_reveal = None
         self._device_state = -2
         self._startup_error = None
         self._sources = []
@@ -143,6 +160,7 @@ class driver_frontend(Gtk.Window, driver_api):
             GLib.PRIORITY_DEFAULT, signal.SIGINT, self.on_quit_signal))
         self.workspace.connect("size-allocate", self.on_window_size_allocate)
         self.connect("key-press-event", self.on_key_pressed)
+        self.connect("unmap", self.stop_theme_reveal)
         self.connect("destroy", self.on_destroy)
 
     # ------------------------------------------------------------------ Shell
@@ -151,31 +169,57 @@ class driver_frontend(Gtk.Window, driver_api):
         header.set_show_close_button(True)
         self.set_titlebar(header)
 
-        appearance = styled(Gtk.MenuButton(), "icon-button")
-        appearance.add(icon("weather-clear-night-symbolic"))
-        appearance.set_tooltip_text("Appearance · follows your desktop wallpaper")
-        appearance.get_accessible().set_name("Appearance")
-        popover = Gtk.Popover.new(appearance)
-        theme_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
-        theme_box.pack_start(text_label("Appearance", "section-title"), False, False, 0)
-        theme_box.pack_start(text_label("Colors from your wallpaper", "setting-description"), False, False, 0)
-        self.theme_modes = ["System", "Light", "Dark"]
-        self.theme_combo = self.make_combo(self.theme_modes, self.theme_mode, self.on_theme_changed)
-        self.theme_combo.get_accessible().set_name("Color scheme")
-        theme_box.pack_start(self.theme_combo, False, False, 0)
-        popover.add(theme_box)
-        theme_box.show_all()
-        appearance.set_popover(popover)
+        appearance = styled(Gtk.Overlay(), "theme-picker")
+        appearance.set_valign(Gtk.Align.CENTER)
+        self.theme_modes = ("Light", "System", "Dark")
+        self.theme_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 2, 1)
+        self.theme_scale.set_size_request(108, 36)
+        self.theme_scale.set_draw_value(False)
+        self.theme_scale.set_round_digits(0)
+        self.theme_scale.set_has_origin(False)
+        self.theme_scale.set_tooltip_text("Light · System · Dark")
+        self.theme_scale.set_value(self.theme_modes.index(self.theme_mode))
+        self._theme_position = self.theme_scale.get_value()
+        self._theme_tick = None
+        self.theme_scale.connect_after("draw", self.draw_theme_indicator)
+        self.theme_scale.get_accessible().set_name(f"Color scheme: {self.theme_mode}")
+        self.theme_scale.connect("value-changed", self.on_theme_changed)
+        # Give each icon a full third of the control, regardless of GTK's slider settings.
+        self.theme_drag = Gtk.GestureDrag.new(self.theme_scale)
+        self.theme_drag.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        self.theme_drag.connect("begin", self.on_theme_press)
+        self.theme_drag.connect("update", self.on_theme_drag)
+        self.theme_drag.connect("end", self.on_theme_drag)
+        appearance.add(self.theme_scale)
+        symbols = Gtk.Box(homogeneous=True)
+        for name in ("weather-clear-symbolic", "video-display-symbolic", "weather-clear-night-symbolic"):
+            symbols.pack_start(icon(name, 16), True, True, 0)
+        appearance.add_overlay(symbols)
+        appearance.set_overlay_pass_through(symbols, True)
         header.pack_end(appearance)
 
         self.main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(self.main_box)
-        self.workspace = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12), "app-workspace")
+        self.workspace = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL), "app-workspace")
         self.main_box.pack_start(self.workspace, True, True, 0)
 
         self.sidebar = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "navigation-drawer")
         self.sidebar.set_size_request(248, -1)
-        self.workspace.pack_start(self.sidebar, False, False, 0)
+        self.connect("notify::focus-visible", self.sync_sidebar_focus)
+        self.sync_sidebar_focus()
+        # Animate the gap with the drawer so the content reaches the left edge smoothly.
+        self.sidebar.set_margin_end(12)
+        self.sidebar_revealer = Gtk.Revealer()
+        self.sidebar_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_RIGHT)
+        self.sidebar_revealer.set_transition_duration(360)
+        self.sidebar_revealer.add(self.sidebar)
+        self.workspace.pack_start(self.sidebar_revealer, False, False, 0)
+        self.sidebar_toggle = styled(Gtk.ToggleButton(), "icon-button")
+        self.sidebar_toggle.add(icon("sidebar-show-symbolic"))
+        self.sidebar_toggle.get_accessible().set_name("Sidebar")
+        self.sidebar_toggle.connect("toggled", self.on_sidebar_toggled)
+        self.sidebar_toggle.set_active(True)
+        header.pack_start(self.sidebar_toggle)
         brand = styled(Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12), "drawer-brand")
         self.brand_icon = styled(icon("input-mouse-symbolic", 30), "brand-icon")
         brand.pack_start(self.brand_icon, False, False, 0)
@@ -278,6 +322,19 @@ class driver_frontend(Gtk.Window, driver_api):
         self.content_box.pack_end(self.action_bar, False, False, 0)
         self.apply_responsive_layout(1280)
 
+    def sync_sidebar_focus(self, *_args):
+        style = self.sidebar.get_style_context()
+        if self.get_focus_visible():
+            style.add_class("keyboard-focus")
+        else:
+            style.remove_class("keyboard-focus")
+
+    def on_sidebar_toggled(self, button):
+        self.stop_theme_reveal()
+        visible = button.get_active()
+        self.sidebar_revealer.set_reveal_child(visible)
+        button.set_tooltip_text(("Hide" if visible else "Show") + " sidebar · Ctrl+B")
+
     def set_active_navigation(self, name):
         if name not in [page[0] for page in PAGES]:
             return
@@ -295,6 +352,7 @@ class driver_frontend(Gtk.Window, driver_api):
         self.set_active_navigation(name)
 
     def on_page_changed(self, *_args):
+        self.stop_theme_reveal()
         self.set_active_navigation(self.stack.get_visible_child_name())
 
     def on_window_size_allocate(self, _window, allocation):
@@ -926,13 +984,78 @@ class driver_frontend(Gtk.Window, driver_api):
         self.changed()
 
     # ------------------------------------------------------------- Appearance
-    def on_theme_changed(self, combo):
-        value = combo.get_active_id()
-        if value in self.theme_modes:
-            self.theme_mode = value
-            self._unsaved = True
-            self.footer_status.set_text("Appearance changed · save to keep")
-            self.request_theme()
+    def on_theme_press(self, gesture, sequence):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        self.set_focus_visible(False)
+        self.theme_scale.grab_focus()
+        self.on_theme_drag(gesture, sequence)
+
+    def on_theme_drag(self, gesture, sequence):
+        valid, x, _ = gesture.get_point(sequence)
+        if not valid:
+            return
+        count = len(self.theme_modes)
+        slot_width = self.theme_scale.get_allocated_width() / count
+        index = max(0, min(int(x / slot_width), count - 1))
+        self.theme_scale.set_value(self.theme_slot(index))
+
+    def theme_slot(self, position):
+        if self.theme_scale.get_direction() == Gtk.TextDirection.RTL:
+            return len(self.theme_modes) - 1 - position
+        return position
+
+    def draw_theme_indicator(self, scale, cr):
+        slot = scale.get_allocated_width() / len(self.theme_modes)
+        height = scale.get_allocated_height()
+        position = self.theme_slot(self._theme_position)
+        color = Gdk.RGBA()
+        color.parse(self.palette["accent"])
+        cr.set_source_rgba(color.red, color.green, color.blue, 0.28)
+        cr.arc((position + 0.5) * slot, height / 2, min(slot, height) / 2 - 2, 0, math.tau)
+        cr.fill()
+        return False
+
+    def slide_theme_indicator(self, scale, target):
+        if self._theme_tick is not None:
+            scale.remove_tick_callback(self._theme_tick)
+            self._theme_tick = None
+        if not scale.get_mapped() or not scale.get_settings().get_property("gtk-enable-animations"):
+            self._theme_position = target
+            scale.queue_draw()
+            return
+
+        origin = self._theme_position
+        last_frame = scale.get_frame_clock().get_frame_time()
+        elapsed = 0
+
+        def advance(widget, clock):
+            nonlocal last_frame, elapsed
+            # A slow GTK restyle must not consume the entire slide in one frame.
+            now = clock.get_frame_time()
+            elapsed += min(now - last_frame, 40_000)
+            last_frame = now
+            t = min(1.0, elapsed / 220_000)
+            if not widget.get_settings().get_property("gtk-enable-animations"):
+                t = 1.0
+            self._theme_position = origin + (target - origin) * t * t * (3 - 2 * t)
+            widget.queue_draw()
+            if t >= 1:
+                self._theme_tick = None
+                return False
+            return True
+
+        self._theme_tick = scale.add_tick_callback(advance)
+
+    def on_theme_changed(self, scale):
+        mode = self.theme_modes[round(scale.get_value())]
+        if mode == self.theme_mode:
+            return
+        self.theme_mode = mode
+        self.slide_theme_indicator(scale, round(scale.get_value()))
+        scale.get_accessible().set_name(f"Color scheme: {mode}")
+        self._unsaved = True
+        self.footer_status.set_text("Unsaved changes")
+        self.request_theme()
 
     def request_theme(self, wallpaper=None):
         self._theme_request += 1
@@ -947,9 +1070,80 @@ class driver_frontend(Gtk.Window, driver_api):
     def finish_theme(self, generation, mode, palette):
         if self._destroyed or generation != self._theme_request:
             return False
+        if palette != self.palette:
+            self.start_theme_reveal()
+            self.queue_draw()
         self.palette = apply_custom_theme(mode, palette=palette)
-        self.update_profile_preview()
         return False
+
+    def start_theme_reveal(self):
+        scale = self.theme_scale
+        if not scale.get_mapped() or not self.get_settings().get_property("gtk-enable-animations"):
+            self.stop_theme_reveal()
+            return
+
+        # Capture the current composite before retiring an interrupted transition.
+        self.check_resize()
+        width, height = self.get_allocated_width(), self.get_allocated_height()
+        factor = self.get_scale_factor()
+        snapshot = self.get_window().create_similar_surface(cairo.CONTENT_COLOR_ALPHA, width, height)
+        self.draw(cairo.Context(snapshot))
+        self.stop_theme_reveal()
+
+        # Leave the whole picker live so the indicator can keep sliding under its icons.
+        inner = scale.get_allocated_width() / 2
+        x, y = scale.translate_coordinates(self, int(inner), scale.get_allocated_height() // 2)
+        outer = math.hypot(max(x, width - x), max(y, height - y))
+        mask = theme_reveal_mask()
+        radius = inner
+        start = None
+
+        def paint(window, cr):
+            nonlocal start
+            if (window.get_allocated_width(), window.get_allocated_height(),
+                    window.get_scale_factor()) != (width, height, factor):
+                self.stop_theme_reveal()
+                return False
+            # Start after GTK has laid out and painted the new styles.
+            if start is None:
+                start = GLib.get_monotonic_time()
+            zoom = 100 / radius
+            mask.set_matrix(cairo.Matrix(zoom, 0, 0, zoom, 128 - x * zoom, 128 - y * zoom))
+            cr.set_operator(cairo.OPERATOR_ATOP)
+            cr.set_source_surface(snapshot)
+            cr.mask(mask)
+            return False
+
+        def advance(window, clock):
+            nonlocal radius
+            if start is None:
+                return True
+            t = max(0, (clock.get_frame_time() - start) / 360_000)
+            if t >= 1 or not window.get_settings().get_property("gtk-enable-animations"):
+                self.stop_theme_reveal()
+                return False
+            # Skip the square already inside the old clear circle and everything
+            # beyond the new mask's feathered edge (128 units per 100 of radius).
+            inside = int(radius * 0.70)
+            radius = outer - (outer - inner) * (1 - t) ** 1.4
+            edge = math.ceil(radius * 1.28)
+            damage = cairo.Region(cairo.RectangleInt(x - edge, y - edge, 2 * edge, 2 * edge))
+            damage.subtract(cairo.RectangleInt(x - inside, y - inside, 2 * inside, 2 * inside))
+            window.queue_draw_region(damage)
+            return True
+
+        self.get_style_context().add_class("theme-transition")
+        self._theme_reveal = self.connect_after("draw", paint), self.add_tick_callback(advance)
+
+    def stop_theme_reveal(self, *_args):
+        if self._theme_reveal is None:
+            return
+        draw, tick = self._theme_reveal
+        self._theme_reveal = None
+        self.disconnect(draw)
+        self.remove_tick_callback(tick)
+        self.get_style_context().remove_class("theme-transition")
+        self.queue_draw()
 
     # --------------------------------------------------------------- Fire Key
     def _refresh_firekey_sensitivity(self):
@@ -1022,6 +1216,9 @@ class driver_frontend(Gtk.Window, driver_api):
     def on_key_pressed(self, _window, event):
         if not event.state & Gdk.ModifierType.CONTROL_MASK:
             return False
+        if event.keyval in (Gdk.KEY_b, Gdk.KEY_B):
+            self.sidebar_toggle.set_active(not self.sidebar_toggle.get_active())
+            return True
         if event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
             self.save_local_config()
             return True
@@ -1043,6 +1240,7 @@ class driver_frontend(Gtk.Window, driver_api):
 
     def on_destroy(self, *_args):
         self._destroyed = True
+        self.stop_theme_reveal()
         self._wallpaper_watcher.close()
         if self._wallpaper_monitor:
             self._wallpaper_monitor.cancel()

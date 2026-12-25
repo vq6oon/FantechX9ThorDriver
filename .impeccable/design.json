@@ -15,7 +15,7 @@
       "frontmatterColorSet": "Concrete DEFAULT_PALETTE dark fallback declarations from ui_theme.py; document color-token hyphens map to Python underscores.",
       "generatedPalettePath": "$XDG_STATE_HOME/quickshell/user/generated/colors.json",
       "desktopConfigPath": "$XDG_CONFIG_HOME/illogical-impulse/config.json",
-      "modes": ["System", "Light", "Dark"],
+      "modes": ["Light", "System", "Dark"],
       "resolution": "Prefer the shell's matching flat palette. For absent colors, an opposite variant or stale wallpaper, try read-only matugen extraction. Resolve each Material role, then its alternate, then the variant's hardcoded fallback. System variant uses palette mode/is_dark_mode, flat-background luminance, desktop preference, then dark.",
       "extractor": "matugen --mode <variant> --json hex --dry-run --prefer saturation --source-color-index 0 image <wallpaper>",
       "lightFallbackResolved": {
@@ -100,6 +100,9 @@
       "controls": ["button", "combobox", "entry", "spinbutton", "scale", "switch", "checkbutton", "radiobutton"]
     },
     "motion": [
+      {"name": "theme-indicator", "value": "220ms", "purpose": "Slide between the three theme icons from the current position; governed by gtk-enable-animations."},
+      {"name": "theme-reveal", "value": "360ms", "purpose": "Reveal a changed palette in a soft-edged circle expanding from the selector. Restart from the visible frame if interrupted. Skip when colors match or gtk-enable-animations is off."},
+      {"name": "sidebar-slide", "value": "360ms", "purpose": "Reveal or hide the sidebar and its gap together; governed by gtk-enable-animations."},
       {"name": "page-crossfade", "value": "150ms", "purpose": "Native Gtk.Stack CROSSFADE between settings categories; governed by gtk-enable-animations."},
       {"name": "feedback-slide-down", "value": "150ms", "purpose": "Native Gtk.Revealer SLIDE_DOWN for feedback; governed by gtk-enable-animations."}
     ],
@@ -138,12 +141,12 @@
       "css": ".ds-button-sample { background: #1c1b20; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-primary { appearance: none; box-sizing: content-box; min-height: 22px; padding: 10px 22px; border: 1px solid transparent; border-radius: 999px; background: #c6c0ff; color: #2e295f; font: inherit; font-weight: 600; box-shadow: none; } .ds-primary:active { background: #c6c0ff; } .ds-primary:hover { background: #e4dfff; } .ds-primary:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-primary:disabled { color: #c8c5d0; opacity: 0.45; }"
     },
     {
-      "name": "Appearance Icon Button",
-      "kind": "button",
-      "refersTo": "button-icon",
-      "description": "Headerbar appearance affordance, opening a native System/Light/Dark popover. SVG stands in for the existing GTK symbolic moon icon.",
-      "html": "<div class='ds-icon-sample'><button class='ds-icon-button' type='button' aria-label='Appearance' title='Appearance · follows your desktop wallpaper'><svg class='ds-moon' width='20' height='20' viewBox='0 0 24 24' aria-hidden='true'><path d='M20.5 14.5A8.8 8.8 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/></svg></button></div>",
-      "css": ".ds-icon-sample { background: #131318; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-icon-button { appearance: none; box-sizing: content-box; min-width: 24px; min-height: 24px; padding: 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; } .ds-icon-button:active { background: transparent; } .ds-icon-button:hover { background: #2a292f; } .ds-icon-button:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-icon-button:disabled { color: #c8c5d0; opacity: 0.45; } .ds-moon { display: block; }"
+      "name": "Theme Selector",
+      "kind": "input",
+      "refersTo": "theme-picker",
+      "description": "The headerbar Gtk.Scale accepts clicks, dragging and arrow keys. Each mode has an equal share of the width. Dark is selected in this example.",
+      "html": "<svg class='ds-theme' width='108' height='36' viewBox='0 0 108 36' role='img' aria-label='Light, System, Dark. Dark selected.'><circle cx='90' cy='18' r='16' fill='#c6c0ff' fill-opacity='.28'/><g fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='18' cy='18' r='3'/><path d='M18 11v1m0 12v1M11 18h1m12 0h1M13 13l1 1m8 8 1 1m-10 0 1-1m8-8 1-1'/><rect x='47' y='12' width='14' height='10' rx='2'/><path d='M50 25h8M96 19a6 6 0 0 1-7-7 6.1 6.1 0 1 0 7 7Z'/></g></svg>",
+      "css": ".ds-theme { display: block; color: #e5e1e9; background: #201f25; border-radius: 999px; }"
     },
     {
       "name": "Native Setting Combo",

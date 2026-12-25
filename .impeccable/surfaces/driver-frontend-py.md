@@ -23,7 +23,7 @@ native GTK inputs. Match system appearance, with explicit light/dark overrides.
 draft on a mouse schematic, then save locally or explicitly apply to hardware.
 Disconnected and permission-denied states never prevent local editing.
 
-**FIRST VIEWPORT:** Permanent left navigation, bottom-anchored device summary,
+**FIRST VIEWPORT:** Collapsible left navigation, bottom-anchored device summary,
 flexing settings pane and a live detail/preview pane. Under 1200px, details become
 a compact summary above controls; under 900px, navigation becomes an icon rail.
 One Apply or Save locally button stays at the bottom of every page. No fixed
@@ -34,7 +34,9 @@ settings organization is preserved. seed:ddfc77758facfd69, assigned position 4;
 catalog materials are not substituted for the user's requested end-4 identity.
 Signature interaction: the draft profile's real LED color and selected buttons
 are reflected immediately in a labeled schematic, without writing to USB.
-Page transitions use a short native crossfade and honor GTK's animation setting.
+Reveal new colors from the theme selector over 360ms. Keep the selector responsive
+to clicks, drags and arrow keys throughout. Page changes use a short native
+crossfade. All motion respects GTK's animation setting.
 
 **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
