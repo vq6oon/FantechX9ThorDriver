@@ -272,13 +272,8 @@ class driver_frontend(Gtk.Window, driver_api):
         self.footer_status = text_label("Settings loaded", "footer-status", wrap=True)
         self.footer_status.set_hexpand(True)
         self.action_bar.pack_start(self.footer_status, True, True, 0)
-        self.save_button = styled(Gtk.Button(label="Save config"), "secondary-btn")
-        self.save_button.set_tooltip_text("Save to disk · Ctrl+S")
-        self.save_button.connect("clicked", self.on_save_button_clicked)
         self.apply_button = styled(Gtk.Button(label="Apply to mouse"), "primary-btn")
-        self.apply_button.set_tooltip_text("Write these settings to the connected mouse · Ctrl+Enter")
         self.apply_button.connect("clicked", self.on_apply_button_clicked)
-        self.action_bar.pack_start(self.save_button, False, False, 0)
         self.action_bar.pack_start(self.apply_button, False, False, 0)
         self.content_box.pack_end(self.action_bar, False, False, 0)
         self.apply_responsive_layout(1280)
@@ -698,11 +693,11 @@ class driver_frontend(Gtk.Window, driver_api):
         self.device_status_icon.set_from_icon_name(image, Gtk.IconSize.MENU)
         self.rail_status.set_from_icon_name(image, Gtk.IconSize.BUTTON)
         self.rail_status.set_tooltip_text(label)
-        self.apply_button.set_sensitive(connected)
-        reason = ("Write these settings to the mouse · Ctrl+Enter" if connected else
+        self.apply_button.set_label("Apply to mouse" if connected else "Save locally")
+        reason = ("Apply to mouse and save config · Ctrl+Enter" if connected else
                   "USB permission is required. Install the included udev rule, then reconnect." if state == -1 else
                   "Connect your Fantech X9 Thor to apply. You can still edit and save locally.")
-        self.apply_button.set_tooltip_text(reason)
+        self.apply_button.set_tooltip_text(reason if connected else "Save on this computer only · Ctrl+Enter")
         self.status_box.set_tooltip_text(reason)
 
     def probe_device(self):
@@ -730,6 +725,10 @@ class driver_frontend(Gtk.Window, driver_api):
             self.show_feedback("Mouse not found. Reconnect the USB cable; you can still edit and save your config.")
 
     def on_apply_button_clicked(self, _button):
+        # A reconnect must never turn a click on Save locally into a USB write.
+        if self._device_state != 1 or self.mouse is None:
+            self.save_local_config()
+            return
         state = self.probe_device()
         self.set_device_status(state)
         if state != 1 or self.mouse is None:
@@ -749,14 +748,13 @@ class driver_frontend(Gtk.Window, driver_api):
                 self.send_payload(self.create_button_config(source, target))
         except (OSError, driver_backend.usb.core.USBError, ValueError, AttributeError) as exception:
             self.show_feedback(f"Could not apply all settings: {exception}. Reconnect and try again.", error=True)
-        else:
-            self._pending = False
-            self.footer_status.set_text("Applied · config not saved" if self._unsaved else "Applied to mouse")
-            self.show_feedback("Settings applied to the mouse. " + (
-                "Save config to keep a local copy of your edits." if self._unsaved else "Your local config is unchanged."))
+            return
         finally:
             self.liberate()
+            self.apply_button.set_sensitive(True)
             self.set_device_status(self.probe_device())
+        self._pending = False
+        self.save_local_config(applied=True)
 
     # ------------------------------------------------------- Settings storage
     def startup(self):
@@ -816,19 +814,25 @@ class driver_frontend(Gtk.Window, driver_api):
             self.current_buttons_state[name] = choice("Button_Config", name, default, fire_key.BUTTONS)
         self.theme_mode = choice("Appearance", "theme", self.theme_mode, ("System", "Light", "Dark"))
 
-    def on_save_button_clicked(self, _button):
+    def save_local_config(self, *, applied=False):
         try:
             self.save_configs()
-        except PermissionError:
-            self.show_feedback(
-                f"Could not save config to {self.config_location}. "
-                "Check write permissions for the file and folder, then retry Save config. Your edits are unchanged.",
-                error=True)
-            return
         except (OSError, configparser.Error) as exception:
-            self.show_feedback(f"Could not save config: {exception}", error=True)
+            message = f"Could not save config: {exception}"
+            if isinstance(exception, PermissionError):
+                message = (f"Could not save config to {self.config_location}. "
+                           "Check write permissions for the file and folder, then retry with Ctrl+S. Your edits are unchanged.")
+            if applied:
+                self._unsaved = True
+                self.footer_status.set_text("Applied · config not saved")
+                message = "Applied to mouse. " + message
+            self.show_feedback(message, error=True)
             return
         self._unsaved = False
+        if applied:
+            self.footer_status.set_text("Applied and saved")
+            self.show_feedback(f"Applied to mouse and saved to {self.config_location}.")
+            return
         self.footer_status.set_text("Saved locally" + (" · not applied" if self._pending else ""))
         self.show_feedback(f"Config saved to {self.config_location}. Saving does not write to the mouse.")
 
@@ -1019,7 +1023,7 @@ class driver_frontend(Gtk.Window, driver_api):
         if not event.state & Gdk.ModifierType.CONTROL_MASK:
             return False
         if event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
-            self.on_save_button_clicked(None)
+            self.save_local_config()
             return True
         if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.on_apply_button_clicked(None)

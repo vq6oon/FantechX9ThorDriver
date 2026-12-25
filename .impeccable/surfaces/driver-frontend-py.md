@@ -26,7 +26,7 @@ Disconnected and permission-denied states never prevent local editing.
 **FIRST VIEWPORT:** Permanent left navigation, bottom-anchored device summary,
 flexing settings pane and a live detail/preview pane. Under 1200px, details become
 a compact summary above controls; under 900px, navigation becomes an icon rail.
-Save and Apply remain at the bottom of the content pane on every page. No fixed
+One Apply or Save locally button stays at the bottom of every page. No fixed
 760px editor column or hamburger. Profile rows use horizontal sliders.
 
 **FORM:** The explicit end-4 brief constrains the visual vocabulary; native

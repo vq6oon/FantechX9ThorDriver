@@ -66,17 +66,17 @@ The GTK settings window is the main application. Launch it from your app menu ("
 
 The GTK3 window uses an end-4 / illogical-impulse-inspired layout: pill navigation, rounded tonal panels, horizontal DPI sliders, and a live schematic of your local settings. On smaller windows, the schematic becomes a compact summary and navigation becomes an icon rail.
 
-The four pages retain DPI profiles and LED colors, button mapping and wheel mode, RGB effects, and Fire Key. **Save config** saves locally; **Apply to mouse** explicitly writes the hardware settings. Opening the window and editing its preview do not write to the mouse. You can edit and save while disconnected; Apply becomes available once the mouse is accessible. Fire Key changes are immediate and use the existing background daemon, independently of Apply.
+The four pages cover DPI profiles and LED colors, button mapping and wheel mode, RGB effects, and Fire Key. **Apply to mouse** writes the hardware settings and automatically saves the config after a successful write. When the mouse is unavailable, the same button becomes **Save locally**. Fire Key changes take effect immediately through the background daemon.
 
-Appearance follows the desktop's generated Material palette and configured fonts when available. The window watches both wallpaper-path changes and rewrites to the same wallpaper file. It can extract a fresh palette using `matugen`, with built-in colors as a fallback. Use the appearance button in the title bar for **System**, **Light**, or **Dark**, then Save config to keep the choice. Google Sans Flex is preferred when no shell font is configured; installing the font gives the intended end-4 appearance.
+Appearance follows the desktop's generated Material palette and configured fonts when available. The window watches both wallpaper-path changes and rewrites to the same wallpaper file. It can extract a fresh palette using `matugen`, with built-in colors as a fallback. Use the appearance button in the title bar for **System**, **Light**, or **Dark**, then press `Ctrl+S` to save the choice locally. Google Sans Flex is preferred when no shell font is configured; installing the font gives the intended end-4 appearance.
 
-Desktop shortcuts: `Ctrl+S` saves, `Ctrl+Enter` applies, and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch pages. Native Tab and arrow-key control navigation remains available.
+Desktop shortcuts: `Ctrl+S` always saves locally, `Ctrl+Enter` activates the current footer action, and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch pages. Native Tab and arrow-key control navigation remains available.
 
 The desktop entry in this checkout points to its local absolute launcher path. If you move the repository, update `Exec` in `fantech-x9.desktop` before copying it to `~/.local/share/applications/`.
 
 ### Configuration Persistence
 
-The current configuration is saved in **driver.conf** beside the application upon pressing **Save config**. Use `--config /path/to/driver.conf` to choose another config file. Saving and applying are separate actions; Fire Key keeps its existing settings in `~/.config/fantech-x9/fire_key.conf`.
+The default file is **driver.conf** beside the application. Use `--config /path/to/driver.conf` to choose another file. If Apply succeeds but saving fails, fix the file permissions or path and retry with `Ctrl+S`. Fire Key keeps its settings in `~/.config/fantech-x9/fire_key.conf`.
 
 #### Original upstream interface:
 

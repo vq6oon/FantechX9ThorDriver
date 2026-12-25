@@ -94,14 +94,6 @@ components:
     padding: "10px 22px"
   button-primary-hover:
     backgroundColor: "{colors.accent-hover}"
-  button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.text}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "9px 18px"
-  button-secondary-hover:
-    backgroundColor: "{colors.surface-high}"
   button-icon:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
@@ -288,9 +280,9 @@ This is a resizable desktop window, not a responsive website. `Gtk.Window` reque
 - **Wide detail allocation:** target `min(420, max(330, int(available × 0.34)))` pixels, using the available pane width after its margins. It is not a fixed 760px editor column. Both settings and detail panes have automatic vertical scrolling and no horizontal scrollbar.
 - **Compact details:** reparent the summary above settings, set the divider to 94px, and hide the large drawing, values, notes and profile shortcuts. The compact panel uses `14px 16px` padding and a 14px bottom margin. This is an information-density change, not a miniature mouse render.
 - **Rows:** standard label/control rows have 16px internal spacing, `14px 16px` padding and a 30px minimum content height. Row-based combo/spin controls request at least 160px width. Descriptions wrap; DPI uses full-width horizontal sliders beneath each profile's radio, number badge, color button and cycle switch.
-- **Persistent actions:** the footer is outside the page stack's scrolling content. It contains a flexing status, outlined **Save config** and filled **Apply to mouse**, separated by 10px and inset `18px 24px`. It remains available on all four pages, including at the minimum window size.
+- **Persistent action:** the footer sits outside the scrolling stack. It contains a flexing status and one filled button, separated by 10px and inset `18px 24px`.
 
-The recorded GTK geometry in `.impeccable/review/geometry.json` corroborates 248px/64px navigation, a 420px detail pane at 1600×900, a 351px detail pane at 1366×768, and a 94px compact summary at 1100px and 820px widths. At the captured font settings the footer is 80px tall and both action buttons allocate 44px height. Those last measurements are rendered observations, not fixed-height tokens; font and platform metrics may change them. Review PNGs are development evidence, not runtime assets.
+GTK determines the final height of the footer and its action button from the font and platform metrics.
 
 ## Elevation & Depth
 
@@ -309,7 +301,7 @@ The mouse drawing is a flat schematic, not a photographic render, material mocku
 
 Rounded shapes form a consistent hierarchy: `panel` for the content shell, `group` for row lists/details/device summary, `row` for individual settings, `control` for inputs/color buttons/feedback, `badge` for number badges/swatches/menu rows/tooltips, `check` for checkbox marks, and `pill` for buttons/navigation/tracks/thumbs/radios. Exact radii are normative in frontmatter.
 
-Controls have visible functional boundaries rather than decorative card borders: combo/entry/spin/color buttons and secondary/profile-shortcut buttons use a 1px `border-strong` line; check/radio and switch tracks use 2px. A scale thumb uses a 2px `surface` edge. Grouped tonal surfaces themselves do not get outline boxes.
+Combo, entry, spin, color and profile shortcut controls use a 1px `border-strong` line; check/radio and switch tracks use 2px. A DPI scale thumb uses a 2px `surface` edge.
 
 GTK owns clipping and widget rendering. Do not translate the native source into CSS variables or browser sizing assumptions; the sidecar's HTML snippets are isolated explanatory equivalents only.
 
@@ -317,9 +309,9 @@ GTK owns clipping and widget rendering. Do not translate the native source into 
 
 ### Action buttons and footer
 
-**Restrained and explicit.** Apply uses the primary pill; Save uses an outlined transparent pill. Base buttons have a 22px minimum content height and a transparent 1px border; padding and variants are captured in frontmatter. Primary hover uses `accent-hover`, secondary hover uses `surface-high`, generic press uses `active`. Icon-only appearance/dismiss buttons retain the pill radius, 8px padding and 24px minimum content dimensions; their hover uses `surface-high`.
+**Restrained and explicit.** The footer uses one primary pill with `accent-hover` on hover. The appearance and dismiss buttons use a pill radius, 8px padding and 24px minimum content dimensions; their hover uses `surface-high`.
 
-Save writes the configuration locally (`Ctrl+S`), never USB. Apply explicitly writes the hardware draft (`Ctrl+Enter`), never silently saves it. Footer text distinguishes “Unsaved changes”, “Saved locally · not applied” and “Applied · config not saved”. Disconnection or USB permission denial disables Apply, not editing or Save; tooltips explain recovery. Fire Key settings persist and affect the software service immediately, without waiting for either footer action.
+The footer button (`Ctrl+Enter`) applies to the mouse and saves locally on success. It changes to **Save locally** if USB access is unavailable. `Ctrl+S` always saves locally, including after a partial success. Fire Key changes take effect immediately.
 
 ### Navigation
 
@@ -369,7 +361,7 @@ Page changes crossfade for 150ms in `Gtk.Stack`; feedback uses a 150ms `Gtk.Reve
 
 - **Do** resolve app colors through `ui_theme.py`; treat the frontmatter palette as the dark fallback and the sidecar's light palette as a fallback, not end-4 brand constants.
 - **Do** retain the 28px content shell, 20px tonal groups, 16px rows, 12px inputs and 999px navigation/button pills.
-- **Do** keep Save config and Apply to mouse in the persistent `18px 24px` footer, with local saving, explicit USB Apply and immediate Fire Key changes clearly separate.
+- **Do** keep one primary action in the persistent `18px 24px` footer and report USB and local save outcomes clearly.
 - **Do** preserve the 1200px detail breakpoint, 900px rail breakpoint, 248px/64px navigation and 820×620 minimum.
 - **Do** keep the Cairo schematic read-only and label it as a local settings preview; keep configured LED colors independent of app accents.
 - **Do** preserve native inputs, accessible icon labels and the 2px focus outline with 2px offset.

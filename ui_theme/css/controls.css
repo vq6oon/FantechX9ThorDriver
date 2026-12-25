@@ -40,13 +40,6 @@ button.primary-btn {
 button.primary-btn:hover {
     background-color: $accent_hover;
 }
-button.secondary-btn {
-    background-color: transparent;
-    border-color: $border_strong;
-}
-button.secondary-btn:hover {
-    background-color: $surface_high;
-}
 button.icon-button {
     min-width: 24px;
     min-height: 24px;

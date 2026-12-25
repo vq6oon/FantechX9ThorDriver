@@ -8,7 +8,7 @@
       "toolkit": "GTK3 / Python / Cairo / Pango",
       "surface": "Native Linux desktop only; no mobile or web application.",
       "sources": ["driver_frontend.py", "mouse_preview.py", "ui_theme.py", "ui_theme/css/controls.css", "ui_theme/css/layout.css"],
-      "previewNotice": "The standalone HTML/CSS snippets are documentation-only equivalents, not production widgets or a shipped web surface. Literal colors show the dark fallback, not permanent end-4 brand colors. GTK captures in .impeccable/review are the native rendering evidence.",
+      "previewNotice": "The HTML/CSS snippets illustrate native GTK widgets using the dark fallback palette. The application resolves its colors at runtime.",
       "assets": "No shipping raster assets. Cairo/Pango draw the mouse; GTK supplies symbolic icons. Review PNGs are development-only. Inline SVG below represents the existing Cairo paths for documentation."
     },
     "theme": {
@@ -122,11 +122,10 @@
       "compactDetailBottomMargin": "14px",
       "footerPadding": "18px 24px",
       "footerGap": "10px",
-      "footerBehavior": "Outside the scrolling stack on every page; Save is local, Apply is explicit USB, Fire Key changes are immediate.",
+      "footerBehavior": "One button applies and saves, or saves locally if USB is unavailable. Fire Key changes are immediate.",
       "rowControlMinimumWidth": "160px",
       "schematicMinimumRequest": {"width": "180px", "height": "250px"},
-      "schematicCoordinates": {"width": 300, "height": 290},
-      "observedGeometry": {"source": ".impeccable/review/geometry.json", "detailAt1600": "420px", "detailAt1366": "351px", "compactSummary": "94px", "footer": "80px", "actionHeight": "44px", "note": "Observed native allocations at captured font settings, not additional fixed-size tokens."}
+      "schematicCoordinates": {"width": 300, "height": 290}
     }
   },
   "components": [
@@ -134,17 +133,9 @@
       "name": "Primary Apply Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Explicit USB Apply; not local saving. Dark fallback shown. No separate pressed-color override is authored for this variant.",
+      "description": "Apply to the mouse, then save locally on success. Dark fallback shown. No separate pressed-color override is authored for this variant.",
       "html": "<div class='ds-button-sample'><button class='ds-primary' type='button'>Apply to mouse</button></div>",
       "css": ".ds-button-sample { background: #1c1b20; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-primary { appearance: none; box-sizing: content-box; min-height: 22px; padding: 10px 22px; border: 1px solid transparent; border-radius: 999px; background: #c6c0ff; color: #2e295f; font: inherit; font-weight: 600; box-shadow: none; } .ds-primary:active { background: #c6c0ff; } .ds-primary:hover { background: #e4dfff; } .ds-primary:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-primary:disabled { color: #c8c5d0; opacity: 0.45; }"
-    },
-    {
-      "name": "Secondary Save Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Outlined local Save, separate from USB Apply. Native footer alignment makes its captured height match Apply; it has no standalone fixed height.",
-      "html": "<div class='ds-save-sample'><button class='ds-secondary' type='button'>Save config</button></div>",
-      "css": ".ds-save-sample { background: #1c1b20; padding: 12px; color: #e5e1e9; font-family: 'Google Sans Flex', sans-serif; font-size: 14px; } .ds-secondary { appearance: none; box-sizing: content-box; min-height: 22px; padding: 9px 18px; border: 1px solid #928f99; border-radius: 999px; background: transparent; color: #e5e1e9; font: inherit; font-weight: 500; box-shadow: none; } .ds-secondary:active { background: transparent; } .ds-secondary:hover { background: #2a292f; } .ds-secondary:focus-visible { outline: 2px solid #c6c0ff; outline-offset: 2px; } .ds-secondary:disabled { color: #c8c5d0; opacity: 0.45; }"
     },
     {
       "name": "Appearance Icon Button",
@@ -228,7 +219,7 @@
     "dos": [
       "Do resolve app colors through `ui_theme.py`; treat the frontmatter palette as the dark fallback and the sidecar's light palette as a fallback, not end-4 brand constants.",
       "Do retain the 28px content shell, 20px tonal groups, 16px rows, 12px inputs and 999px navigation/button pills.",
-      "Do keep Save config and Apply to mouse in the persistent `18px 24px` footer, with local saving, explicit USB Apply and immediate Fire Key changes clearly separate.",
+      "Do keep one primary action in the persistent footer and report USB and local save outcomes clearly.",
       "Do preserve the 1200px detail breakpoint, 900px rail breakpoint, 248px/64px navigation and 820×620 minimum.",
       "Do keep the Cairo schematic read-only and label it as a local settings preview; keep configured LED colors independent of app accents.",
       "Do preserve native inputs, accessible icon labels and the 2px focus outline with 2px offset."
